@@ -101,6 +101,29 @@ Semua deviasi harus disetujui pemilik produk sebelum pilot.
 - Dampak: tidak ada job/queue audit; kegagalan audit dilaporkan terpisah dan
   tidak membatalkan aksi pengguna.
 
+## 7. Label ranking sintetis dan evaluasi NDCG@K tidak diadopsi
+
+- SKPL terkait: SKPL-ML2-05, SKPL-ML2-06, SKPL-ML2-08, UT-36, UT-37,
+  SKPL-NF-DAT-04, SKPL-NF-DAT-06.
+- Implementasi: tabel `skenario_rankings` dan `label_rankings` dihapus
+  (migrasi `2026_11_10_000001_drop_skenario_dan_label_ranking`). Tidak ada
+  label sintetis, tidak ada laporan NDCG@K, tidak ada riwayat label awal vs
+  validasi ahli.
+- Alasan: resep pada basis ML2 (93 resep TKPI) disusun dan diverifikasi
+  oleh ahli gizi. Validasi ahli melekat pada data resep melalui
+  `status_verifikasi_data`, `nama_pemverifikasi`, dan `tanggal_verifikasi`
+  (lihat `Resep`). Karena itu alur label sintetis → tinjauan ahli
+  (KEP-07) tidak diperlukan.
+- Dampak:
+  - Tidak ada skenario/label ranking terpisah; evaluasi ML2 bersifat teknis
+    (uji skor, filter bahan, sanity ranking) dan validasi ahli atas basis resep.
+  - Tidak ada klaim “model lebih baik daripada baseline”; SKPL-ML2-09 tetap
+    berlaku dan diperkuat: tidak ada label relevansi sama sekali.
+  - Rekomendasi tetap SARAN menu; tidak otomatis menjadi catatan konsumsi anak.
+- Catatan: bila suatu saat dibutuhkan label relevansi (mis. validasi ahli
+  formal dengan rubrik), skema lama tersimpan di riwayat git dan dapat
+  dihidupkan kembali.
+
 ## Catatan implementasi (bukan perubahan kontrak)
 
 - Label usia resep (`usia_label_bulan`) berasal dari label CSV dan tidak
