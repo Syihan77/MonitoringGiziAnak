@@ -13,7 +13,7 @@ Input: satu berkas JSON berisi daftar skenario. Tiap skenario memuat:
   - kandidat       : daftar id_resep yang dievaluasi (opsional; default = gabungan ranking + label)
   - label          : dict {id_resep: skor relevansi 0..3}   (wajib)
   - ranking_ml2    : daftar id_resep urutan output ML2      (wajib, atau isi via --fetch-ml2)
-  - ranking_baseline : daftar id_resep urutan baseline       (wajib)
+  - ranking_baseline : daftar id_resep urutan baseline       (opsional; kosong = tanpa baseline)
   - konteks        : apa pun untuk jejak (opsional, tidak dipakai perhitungan)
 
 Pemakaian:
@@ -58,9 +58,13 @@ def ndcg_at_k(ranking: List[str], relevansi: Dict[str, float], k: int,
               kandidat: Optional[List[str]] = None) -> Optional[float]:
     """NDCG@K untuk satu daftar urutan.
 
-    Mengembalikan None bila tidak ada item relevan sama sekali (NDCG tak
-    terdefinisi), agar tidak dilaporkan sebagai 0 yang menyesatkan.
+    Mengembalikan None bila daftar kosong atau tidak ada item relevan sama
+    sekali (NDCG tak terdefinisi), agar tidak dilaporkan sebagai 0 yang
+    menyesatkan.
     """
+    if not ranking:
+        return None
+
     rels = [float(relevansi.get(item, 0)) for item in ranking[:k]]
     dcg = dcg_at_k(rels, k)
 
@@ -107,7 +111,7 @@ def siapkan_skenario(sken: Dict[str, Any], ml2_url: Optional[str]) -> Dict[str, 
     if "label" not in sken or not sken["label"]:
         sys.exit(f"Skenario {sid}: tidak ada 'label'. Label relevansi wajib untuk NDCG.")
     if "ranking_baseline" not in sken:
-        sys.exit(f"Skenario {sid}: tidak ada 'ranking_baseline'. Baseline wajib agar bisa dibandingkan.")
+        sken["ranking_baseline"] = []
     if "ranking_ml2" not in sken:
         if not ml2_url:
             sys.exit(f"Skenario {sid}: tidak ada 'ranking_ml2'. Sediakan di JSON atau pakai --fetch-ml2 URL.")
@@ -154,7 +158,7 @@ def main() -> None:
     for k in k_list:
         ml2_list: List[Optional[float]] = []
         bl_list: List[Optional[float]] = []
-        menang = kalah = seri = tidak_terdefinisi = 0
+        menang = kalah = seri = tidak_terdefinisi = tanpa_baseline = 0
 
         print(f"=== NDCG@{k} per skenario ===")
         for s in skenario:
@@ -164,9 +168,12 @@ def main() -> None:
             ml2_list.append(n_ml2)
             bl_list.append(n_bl)
 
-            if n_ml2 is None or n_bl is None:
+            if n_ml2 is None:
                 tidak_terdefinisi += 1
-                status = "NDCG tak terdefinisi (tidak ada item relevan)"
+                status = "NDCG ML2 tak terdefinisi (tidak ada item relevan)"
+            elif n_bl is None:
+                tanpa_baseline += 1
+                status = "Baseline tidak tersedia (NDCG ML2 saja)"
             elif n_ml2 > n_bl + 1e-9:
                 menang += 1
                 status = "ML2 lebih baik"
@@ -194,7 +201,7 @@ def main() -> None:
         print(f"  Rata-rata baseline: {r_bl:.4f}" if r_bl is not None else "  Rata-rata baseline: None")
         if r_ml2 is not None and r_bl is not None:
             print(f"  Selisih rata-rata : {r_ml2 - r_bl:+.4f}")
-        print(f"  Menang / Seri / Kalah : {menang} / {seri} / {kalah}   (tak terdefinisi: {tidak_terdefinisi})")
+        print(f"  Menang / Seri / Kalah : {menang} / {seri} / {kalah}   (tak terdefinisi: {tidak_terdefinisi}, tanpa baseline: {tanpa_baseline})")
         print()
 
     print("=== Catatan interpretasi (WAJIB dibaca) ===")
