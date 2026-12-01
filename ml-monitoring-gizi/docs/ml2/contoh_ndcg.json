@@ -1,0 +1,48 @@
+{
+  "_catatan": "CONTOH FORMAT — angka di sini fiktif untuk demonstrasi, BUKAN hasil evaluasi ML2. Ganti dengan skenario + label resmi dari tim ML.",
+  "k_default": 5,
+  "skenario": [
+    {
+      "id": "S001-protein-besi",
+      "konteks": {
+        "prioritas_gizi": {"protein": 0.5, "zat_besi": 0.5},
+        "bahan_tersedia": ["nasi", "ayam", "tahu", "telur", "tempe", "santan", "buncis", "kentang", "tomat", "ikan", "ubi rambat"],
+        "mode_bahan": "sebagian"
+      },
+      "kandidat": ["R001", "R002", "R003", "R004", "R005", "R031", "R032", "R091"],
+      "label": {
+        "R031": 3,
+        "R032": 3,
+        "R091": 2,
+        "R001": 1,
+        "R002": 1,
+        "R003": 0,
+        "R004": 0,
+        "R005": 0
+      },
+      "ranking_ml2": ["R031", "R032", "R091", "R001", "R002", "R003", "R004", "R005"],
+      "ranking_baseline": ["R001", "R002", "R031", "R003", "R032", "R091", "R004", "R005"],
+      "sumber_label": "SINTETIS_AWAL"
+    },
+    {
+      "id": "S002-vitamin-c",
+      "konteks": {
+        "prioritas_gizi": {"vitamin_c": 1.0},
+        "bahan_tersedia": ["nasi", "brokoli", "papaya", "jeruk", "tomat"],
+        "mode_bahan": "sebagian"
+      },
+      "kandidat": ["R010", "R011", "R012", "R013", "R014", "R015"],
+      "label": {
+        "R010": 3,
+        "R011": 2,
+        "R012": 2,
+        "R013": 1,
+        "R014": 0,
+        "R015": 0
+      },
+      "ranking_ml2": ["R013", "R010", "R014", "R011", "R012", "R015"],
+      "ranking_baseline": ["R010", "R011", "R012", "R013", "R014", "R015"],
+      "sumber_label": "SINTETIS_AWAL"
+    }
+  ]
+}
