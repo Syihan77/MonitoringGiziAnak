@@ -49,7 +49,7 @@ return [
             'connect_timeout' => (int) env('ML2_CONNECT_TIMEOUT', 1),
             'timeout' => (int) env('ML2_TIMEOUT', 5),
             'basis_csv' => env('ML2_BASIS_CSV') ?: base_path(
-                'ml-monitoring-gizi/ml-monitoring-gizi/app/ml2/model/basis_resep.csv'
+                'ml-monitoring-gizi/app/ml2/model/basis_resep.csv'
             ),
         ],
     ],

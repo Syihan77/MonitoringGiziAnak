@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             WhoStandardsSeeder::class,
             BahanSeeder::class,
             ResepSeeder::class,
+            SkenarioLabelRankingSeeder::class,
         ]);
     }
 }
