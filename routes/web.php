@@ -1,5 +1,6 @@
 <?php
 
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // NutriTumbuh — halaman statis (hasil migrasi frontend vanilla).
@@ -7,6 +8,13 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'index');
 Route::view('/daftar', 'daftar');
 Route::view('/login', 'login')->name('login');
+Route::view('/forgot-password', 'forgot-password')->name('password.request');
+Route::get('/reset-password/{token}', function (Request $request, string $token) {
+    return view('reset-password', [
+        'token' => $token,
+        'email' => (string) $request->query('email', ''),
+    ]);
+})->name('password.reset');
 Route::view('/kebijakan', 'kebijakan');
 
 Route::view('/admin-referensi', 'admin-referensi');

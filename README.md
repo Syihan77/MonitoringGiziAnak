@@ -8,8 +8,8 @@ Z-score antropometri mengacu standar WHO/Kemenkes (Permenkes No. 2/2020).
 Acuan kontrak: SKPL v2.0. Detail kontrak API: [`docs/kontrak-api.md`](docs/kontrak-api.md).
 Panduan deploy & operasional server: [`docs/panduan-operasional.md`](docs/panduan-operasional.md).
 
-**Status:** backend + frontend terintegrasi penuh, **153 automated test hijau**
-(1097 assertions, `composer test`), build frontend sukses (`npm run build`).
+**Status:** backend + frontend terintegrasi penuh, **172 automated test hijau**
+(1277 assertions, `composer test`), build frontend sukses (`npm run build`).
 
 ---
 
@@ -58,6 +58,7 @@ php artisan key:generate
 | `DB_DATABASE` | `gizi_db` | Database utama |
 | `DB_USERNAME` / `DB_PASSWORD` | `gizi` / `••••••` | Kredensial asli hanya di `.env` lokal, **jangan** ke `.env.example` |
 | `DESA_NAMA` | `Nama Desa` | Dipakai seeder wilayah |
+| `MAIL_MAILER` | `smtp` / `log` | Lokal: `log` (tautan reset di `storage/logs/laravel.log`) atau `smtp` Gmail dengan App Password; produksi lewat SMTP/provider |
 
 ### 2.3. Siapkan database (dua database!)
 
@@ -196,6 +197,11 @@ tests/                       Feature/ + Unit/ (ZScoreServiceTest)
   `RESOURCE_NOT_FOUND` (404), `RATE_LIMIT_EXCEEDED` (429), `INTERNAL_ERROR` (500).
 - **Register**: `wilayah_posyandu` wajib **hanya bila role=kader** + harus ada di
   master `wilayahs`; password min 8 huruf+angka; consent false → 400.
+- **Lupa kata sandi**: memakai broker Laravel (`password_reset_tokens`, token
+  disimpan sebagai hash, single-use, kedaluwarsa 60 menit lewat
+  `AUTH_PASSWORD_RESET_EXPIRE`). Respons permintaan selalu generik (tidak
+  membocorkan email terdaftar); reset berhasil mencabut seluruh token Sanctum
+  dan sesi DB. Halaman `/forgot-password` dan `/reset-password/{token}`.
 - **Z-score 3 indeks** (`bb_u`, `tb_u`, `bb_tb`, tanpa IMT/U); **umur bulan-penuh**;
   **koreksi posisi ±0,7 cm** (`posisi_ukur` opsional, wajib di form kader);
   rentang ukur 0–60 bulan.
