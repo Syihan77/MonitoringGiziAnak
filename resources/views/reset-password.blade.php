@@ -71,6 +71,18 @@
                 title="Minimal 8 karakter dengan kombinasi huruf dan angka"
                 required
               >
+<button
+              class="button"
+              type="button"
+              data-target="password"
+              aria-label="Tampilkan kata sandi"
+              aria-controls="password"
+              aria-pressed="false"
+            >
+<span class="img-wrapper" aria-hidden="true">
+<img class="icon-2" src="/img/Eye.png" alt="" width="22" height="16">
+</span>
+</button>
 </div>
 </div>
 <p style="font-size:12px;color:#6b7280;margin:6px 0 0;">Minimal 8 karakter dengan kombinasi huruf dan angka.</p>
@@ -92,6 +104,18 @@
                 minlength="8"
                 required
               >
+<button
+              class="button"
+              type="button"
+              data-target="password_confirmation"
+              aria-label="Tampilkan kata sandi"
+              aria-controls="password_confirmation"
+              aria-pressed="false"
+            >
+<span class="img-wrapper" aria-hidden="true">
+<img class="icon-2" src="/img/Eye.png" alt="" width="22" height="16">
+</span>
+</button>
 </div>
 </div>
 </div>
@@ -116,6 +140,16 @@ const resetForm = document.getElementById("reset-form");
     const resetMessage = document.getElementById("reset-message");
     const resetLoginLink = document.getElementById("reset-login-link");
     const btnSimpan = document.getElementById("btn-simpan");
+    
+    document.querySelectorAll("button[data-target]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const input = document.getElementById(btn.dataset.target);
+        const tampil = input.type === "password";
+        input.type = tampil ? "text" : "password";
+        btn.setAttribute("aria-pressed", String(tampil));
+        btn.setAttribute("aria-label", tampil ? "Sembunyikan kata sandi" : "Tampilkan kata sandi") 
+      })
+    })
 
     resetForm.addEventListener("submit", async (e) => {
       e.preventDefault();
