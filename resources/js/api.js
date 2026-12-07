@@ -87,6 +87,46 @@
   const put = (path, body) => request('PUT', path, body);
   const del = (path) => request('DELETE', path);
 
+  /**
+   * Kirim data onboarding yang tertunda setelah login pasca-verifikasi.
+   * Data disimpan di localStorage agar bertahan lintas tab (mis. tautan email).
+   */
+  async function flushPendingOnboarding(email) {
+    const raw = localStorage.getItem('pendingOnboarding');
+    if (!raw) return null;
+
+    let pending;
+    try {
+      pending = JSON.parse(raw);
+    } catch {
+      localStorage.removeItem('pendingOnboarding');
+      return null;
+    }
+
+    if (!pending || !pending.anak || !pending.email) return null;
+    if (email && String(pending.email).toLowerCase() !== String(email).toLowerCase()) return null;
+
+    // Simpan anak_id setelah anak dibuat agar retry tidak membuat anak ganda.
+    let anakId = pending.anak_id;
+    if (!anakId) {
+      const anak = await post('/anak', pending.anak);
+      anakId = anak.anak_id;
+      pending.anak_id = anakId;
+      localStorage.setItem('pendingOnboarding', JSON.stringify(pending));
+    }
+
+    if (pending.pertumbuhan) {
+      await post(`/anak/${anakId}/pertumbuhan`, pending.pertumbuhan);
+    }
+
+    sessionStorage.setItem('lastAnakId', anakId);
+    localStorage.removeItem('pendingOnboarding');
+    ['ortuDataStep1', 'anakDataStep2', 'pertumbuhanDataStep3', 'registrationComplete']
+      .forEach((k) => sessionStorage.removeItem(k));
+
+    return { anak_id: anakId };
+  }
+
   window.NutriApi = {
     ApiError,
     getToken,
@@ -101,6 +141,8 @@
     put,
     del,
     register: (payload) => post('/auth/register', payload),
+    resendVerification: (email) => post('/auth/email/verification-notification', { email }),
+    flushPendingOnboarding,
     forgotPassword: (email) => post('/auth/forgot-password', { email }),
     resetPassword: (payload) => post('/auth/reset-password', payload),
     login: async (email, password) => {

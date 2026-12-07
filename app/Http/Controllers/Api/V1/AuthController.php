@@ -37,6 +37,13 @@ class AuthController extends Controller
 
         $user = User::create($request->validated());
 
+        // Kirim setelah akun tersimpan; kegagalan pengiriman tidak membatalkan akun.
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (Throwable $e) {
+            report($e);
+        }
+
         AuditLogger::log($user, 'register', ['role' => $user->role]);
 
         return ApiResponse::success(
@@ -63,6 +70,17 @@ class AuthController extends Controller
             );
         }
 
+        // Akun belum terverifikasi tidak memperoleh token autentikasi.
+        if (! $user->hasVerifiedEmail()) {
+            AuditLogger::log($user, 'login_email_belum_verifikasi');
+
+            return ApiResponse::error(
+                'EMAIL_NOT_VERIFIED',
+                'Email Anda belum terverifikasi. Silakan periksa kotak masuk atau minta tautan verifikasi baru.',
+                403,
+            );
+        }
+
         $token = $user->createToken('api', ['*'], now()->addHours(24));
 
         AuditLogger::log($user, 'login');
@@ -74,6 +92,52 @@ class AuthController extends Controller
                 'user_id' => $user->id,
             ],
             'Login berhasil',
+        );
+    }
+
+    /**
+     * Kirim ulang tautan verifikasi tanpa membocorkan keberadaan akun.
+     */
+    public function resendVerificationEmail(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email:rfc', 'max:100'],
+        ]);
+
+        $email = (string) $validated['email'];
+        $ipKey = 'verification-resend:ip:'.$request->ip();
+        $accountKey = 'verification-resend:account:'.Str::lower($email);
+
+        $ipLimit = (int) config('auth.verification.resend_ip_limit', 5);
+        $accountLimit = (int) config('auth.verification.resend_account_limit', 3);
+
+        if (RateLimiter::tooManyAttempts($ipKey, $ipLimit)
+            || RateLimiter::tooManyAttempts($accountKey, $accountLimit)) {
+            return ApiResponse::error(
+                'RATE_LIMIT_EXCEEDED',
+                'Terlalu banyak permintaan. Coba lagi nanti.',
+                429,
+            );
+        }
+
+        RateLimiter::hit($ipKey, (int) config('auth.verification.resend_ip_decay', 60));
+        RateLimiter::hit($accountKey, (int) config('auth.verification.resend_account_decay', 900));
+
+        $user = User::where('email', $email)->first();
+
+        if ($user !== null && ! $user->hasVerifiedEmail()) {
+            try {
+                $user->sendEmailVerificationNotification();
+            } catch (Throwable $e) {
+                report($e);
+            }
+
+            AuditLogger::log($user, 'email_verification_resend');
+        }
+
+        return ApiResponse::success(
+            [],
+            'Jika email terdaftar dan belum terverifikasi, tautan verifikasi telah dikirim.',
         );
     }
 

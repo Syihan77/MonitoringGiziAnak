@@ -20,7 +20,7 @@ class UserSeeder extends Seeder
             throw new \RuntimeException('Set ADMIN_PASSWORD di .env sebelum db:seed.');
         }
 
-        User::firstOrCreate(
+        $admin = User::firstOrCreate(
             ['email' => 'admin@gizi.local'],
             [
                 'nama' => 'Administrator',
@@ -31,5 +31,10 @@ class UserSeeder extends Seeder
                 'consent_approved' => true,
             ],
         );
+
+        // Akun admin lama/baru selalu dianggap sudah terverifikasi.
+        if ($admin->email_verified_at === null) {
+            $admin->forceFill(['email_verified_at' => now()])->save();
+        }
     }
 }

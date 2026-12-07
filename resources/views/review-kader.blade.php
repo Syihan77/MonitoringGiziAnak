@@ -147,32 +147,52 @@
         btnSubmit.innerHTML = 'Menyimpan...';
         btnSubmit.disabled = true;
 
-        try {
-          if (window.NutriApi) {
-            try {
-              await window.NutriApi.register({
-                nama: dataKader.nama || dataKader.namaLengkap,
-                email: email,
-                password: password,
-                role: 'kader',
-                wilayah_posyandu: dataKader.wilayahPosyandu || 'Posyandu Melati',
-                no_telp: dataKader.noTelp || undefined,
-                consent_approved: true
-              });
-            } catch (err) {
-              if (!(err && err.error_code === 'VALIDATION_ERROR' && err.errors && err.errors.email)) {
-                throw err;
-              }
-            }
-
-            await window.NutriApi.login(email, password);
-          }
-
+        const keHalamanVerifikasi = () => {
+          localStorage.setItem('regEmail', email);
           sessionStorage.removeItem('kaderData');
           sessionStorage.removeItem('kaderDataStep1');
           sessionStorage.removeItem('regAkun');
+          window.location.href = '/verifikasi-email';
+        };
 
-          window.location.href = '/db-kader';
+        try {
+          try {
+            // Registrasi akun. Email verifikasi dikirim oleh backend.
+            await window.NutriApi.register({
+              nama: dataKader.nama || dataKader.namaLengkap,
+              email: email,
+              password: password,
+              role: 'kader',
+              wilayah_posyandu: dataKader.wilayahPosyandu || 'Posyandu Melati',
+              no_telp: dataKader.noTelp || undefined,
+              consent_approved: true
+            });
+
+            keHalamanVerifikasi();
+            return;
+          } catch (err) {
+            const emailSudahAda = err && err.error_code === 'VALIDATION_ERROR' && err.errors && err.errors.email;
+            if (!emailSudahAda) throw err;
+
+            // Akun mungkin sudah dibuat pada percobaan sebelumnya.
+            try {
+              await window.NutriApi.login(email, password);
+            } catch (loginErr) {
+              if (loginErr && loginErr.error_code === 'EMAIL_NOT_VERIFIED') {
+                keHalamanVerifikasi();
+                return;
+              }
+              throw loginErr;
+            }
+
+            // Akun lama/terverifikasi: langsung masuk dashboard.
+            sessionStorage.removeItem('kaderData');
+            sessionStorage.removeItem('kaderDataStep1');
+            sessionStorage.removeItem('regAkun');
+
+            window.location.href = '/db-kader';
+            return;
+          }
         } catch (err) {
           btnSubmit.innerHTML = originalText;
           btnSubmit.disabled = false;

@@ -107,6 +107,24 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Email Verification
+    |--------------------------------------------------------------------------
+    |
+    | Tautan verifikasi email memakai URL bertanda tangan dengan masa berlaku
+    | (menit). Batas pengiriman ulang mencegah penyalahgunaan endpoint resend.
+    |
+    */
+
+    'verification' => [
+        'expire' => (int) env('AUTH_VERIFICATION_EXPIRE', 60),
+        'resend_ip_limit' => (int) env('AUTH_VERIFICATION_RESEND_IP_LIMIT', 5),
+        'resend_ip_decay' => (int) env('AUTH_VERIFICATION_RESEND_IP_DECAY', 60),
+        'resend_account_limit' => (int) env('AUTH_VERIFICATION_RESEND_ACCOUNT_LIMIT', 3),
+        'resend_account_decay' => (int) env('AUTH_VERIFICATION_RESEND_ACCOUNT_DECAY', 900),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Password Confirmation Timeout
     |--------------------------------------------------------------------------
     |

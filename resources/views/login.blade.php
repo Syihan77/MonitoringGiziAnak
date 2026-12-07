@@ -93,6 +93,12 @@
 <span class="text-3">Masuk</span>
 </button>
 <p id="login-error" style="display:none;color:#b91c1c;font-size:14px;margin-top:12px;" role="alert"></p>
+<div id="login-resend" style="display:none;margin-top:8px;">
+  <button type="button" id="btn-resend-verification" style="border:1px solid #0b7a3e;background:#fff;color:#0b7a3e;font-size:14px;font-weight:600;border-radius:10px;padding:10px 14px;cursor:pointer;">
+    Kirim ulang email verifikasi
+  </button>
+  <p id="login-resend-status" style="display:none;font-size:13px;margin:8px 0 0;" role="status"></p>
+</div>
 </form>
 <div class="divider" role="separator" aria-label="Pilihan lainnya">
 <div class="horizontal-divider-wrapper">
@@ -130,10 +136,51 @@ const passwordInput = document.getElementById("password");
     const loginForm = document.getElementById("login-form");
     const loginError = document.getElementById("login-error");
     const btnMasuk = document.getElementById("btn-masuk");
+    const resendBox = document.getElementById("login-resend");
+    const btnResend = document.getElementById("btn-resend-verification");
+    const resendStatus = document.getElementById("login-resend-status");
+    let emailBelumVerifikasi = "";
+
+    btnResend.addEventListener("click", async () => {
+      const email = (emailBelumVerifikasi || document.getElementById("input-1").value.trim());
+
+      if (!email) {
+        resendStatus.textContent = "Masukkan email terlebih dahulu.";
+        resendStatus.style.color = "#b91c1c";
+        resendStatus.style.display = "block";
+        return;
+      }
+
+      const original = btnResend.innerHTML;
+      btnResend.innerHTML = "Mengirim...";
+      btnResend.disabled = true;
+      resendStatus.style.display = "none";
+
+      try {
+        await window.NutriApi.resendVerification(email);
+        localStorage.setItem("regEmail", email);
+        resendStatus.textContent = "Jika email terdaftar dan belum terverifikasi, tautan baru telah dikirim. Periksa kotak masuk dan folder spam.";
+        resendStatus.style.color = "#166534";
+        resendStatus.style.display = "block";
+      } catch (err) {
+        if (err && err.error_code === "RATE_LIMIT_EXCEEDED") {
+          resendStatus.textContent = "Terlalu banyak permintaan. Coba lagi beberapa saat lagi.";
+        } else {
+          resendStatus.textContent = (err && err.message) || "Gagal mengirim ulang email. Coba lagi.";
+        }
+        resendStatus.style.color = "#b91c1c";
+        resendStatus.style.display = "block";
+      } finally {
+        btnResend.innerHTML = original;
+        btnResend.disabled = false;
+      }
+    });
 
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       loginError.style.display = "none";
+      resendBox.style.display = "none";
+      resendStatus.style.display = "none";
 
       const email = document.getElementById("input-1").value.trim();
       const password = passwordInput.value;
@@ -150,10 +197,22 @@ const passwordInput = document.getElementById("password");
 
       try {
         const data = await window.NutriApi.login(email, password);
+
+        // Simpan data onboarding yang tertunda (jika ada) dengan token yang baru.
+        try {
+          await window.NutriApi.flushPendingOnboarding(email);
+        } catch (flushErr) {
+          console.warn("Data onboarding tertunda belum tersimpan:", flushErr && flushErr.message);
+        }
+
         if (data.role === "admin") window.location.href = "/admin-referensi";
         else window.location.href = data.role === "kader" ? "/db-kader" : "/db-ortu";
       } catch (err) {
-        if (err && err.error_code === "INVALID_CREDENTIALS") {
+        if (err && err.error_code === "EMAIL_NOT_VERIFIED") {
+          loginError.textContent = "Email Anda belum diverifikasi. Silakan periksa kotak masuk atau kirim ulang email verifikasi.";
+          emailBelumVerifikasi = email;
+          resendBox.style.display = "block";
+        } else if (err && err.error_code === "INVALID_CREDENTIALS") {
           loginError.textContent = "Email atau kata sandi salah.";
         } else if (err && err.error_code === "VALIDATION_ERROR") {
           loginError.textContent = "Periksa kembali format email dan kata sandi.";

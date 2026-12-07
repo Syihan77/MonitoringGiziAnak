@@ -21,6 +21,7 @@ Route::prefix('v1')->middleware('throttle:120,1')->group(function () {
     // SKPL-F-01 & F-02: autentikasi.
     Route::post('/auth/register', [AuthController::class, 'register']);
     Route::post('/auth/login', [AuthController::class, 'login']);
+    Route::post('/auth/email/verification-notification', [AuthController::class, 'resendVerificationEmail']);
     Route::post('/auth/forgot-password', [AuthController::class, 'forgotPassword']);
     Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,1');
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\EmailVerificationController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +17,14 @@ Route::get('/reset-password/{token}', function (Request $request, string $token)
     ]);
 })->name('password.reset');
 Route::view('/kebijakan', 'kebijakan');
+
+// Verifikasi email: notice, tautan bertanda tangan, sukses, dan kedaluwarsa.
+Route::view('/verifikasi-email', 'verifikasi-email')->name('verification.notice');
+Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware('throttle:6,1')
+    ->name('verification.verify');
+Route::view('/email/verified', 'email-verified')->name('verification.verified');
+Route::view('/email/verification-expired', 'verifikasi-email-kedaluwarsa')->name('verification.expired');
 
 Route::view('/admin-referensi', 'admin-referensi');
 
