@@ -17,6 +17,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 
 class AnakController extends Controller
 {
@@ -141,6 +142,11 @@ class AnakController extends Controller
 
     private function findOrFail(Request $request, string $id, string $ability): Anak
     {
+        Validator::make(
+            ['id' => $id],
+            ['id' => ['required', 'uuid']],
+        )->validate();
+
         $anak = Anak::with(['user', 'pantangan.bahan'])->find($id);
 
         if ($anak === null) {

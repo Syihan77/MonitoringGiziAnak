@@ -42,5 +42,7 @@
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="NUTRITION_DEMO_ALLOW_DATA_LENGKAP" value="false"/>
         <env name="ML_ENABLED" value="false"/>
+        <env name="ML1_BASE_URL" value="http://127.0.0.1:8001" force="true"/>
+        <env name="ML2_BASE_URL" value="http://127.0.0.1:8001" force="true"/>
     </php>
 </phpunit>
