@@ -17,7 +17,7 @@ Panduan deploy & operasional server: [`docs/panduan-operasional.md`](docs/pandua
 
 | Lapisan | Teknologi (versi terkunci) |
 |---|---|
-| Bahasa | PHP `^8.5` |
+| Bahasa | PHP `^8.4.1` |
 | Framework | Laravel `^13.17` (`laravel/framework`) |
 | Auth API | Laravel Sanctum `^4.0` (token opaque, expiry 24 jam) |
 | Database | PostgreSQL 14+ (`pgsql`; kompatibel MySQL untuk skema inti) |
@@ -25,7 +25,7 @@ Panduan deploy & operasional server: [`docs/panduan-operasional.md`](docs/pandua
 | Dev/test | PHPUnit `^12.5`, Laravel Pint, Faker, Tinker |
 
 Daftar lengkap: `composer.json` (PHP) dan `package.json` (Node).
-Prasyarat di mesin: **PHP 8.3+, Composer 2, Node 24 + npm, PostgreSQL 14+,
+Prasyarat di mesin: **PHP 8.4.1 atau lebih baru, Composer 2, Node 24 + npm, PostgreSQL 14+,
 Git** (opsional).
 
 ---

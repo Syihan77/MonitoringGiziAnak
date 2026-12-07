@@ -4,7 +4,7 @@ Untuk penanggung jawab server (bukan backend dev).
 
 ## 1. Prasyarat
 
-PHP 8.5 + Composer, Node 24, PostgreSQL 14+, web server + HTTPS (SKPL 4.1.5:
+PHP 8.4.1 atau lebih baru + Composer, Node 24, PostgreSQL 14+, web server + HTTPS (SKPL 4.1.5:
 wajib TLS 1.2+ di produksi), Ubuntu LTS + 2 vCPU/4 GB (SKPL 5.2).
 
 ## 2. Instalasi pertama
