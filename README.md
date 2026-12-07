@@ -157,13 +157,30 @@ cd ml-monitoring-gizi/ml-monitoring-gizi
 
 # Windows
 python -m venv .venv
+
 .venv\Scripts\python.exe -m pip install --upgrade pip
+
+.venv\Scripts\python.exe -m pip install six setuptools wheel
+
+.venv\Scripts\python.exe -m pip install pygrowup==0.8.2 --no-build-isolation
+
 .venv\Scripts\python.exe -m pip install -r requirements.txt
+
 .venv\Scripts\python.exe -m pip install -r requirements-dev.txt   # hanya untuk pytest
 
 # Linux/macOS
-# python3 -m venv .venv && source .venv/bin/activate
-# pip install -r requirements.txt -r requirements-dev.txt
+python3 -m venv .venv
+source .venv/bin/activate
+
+python -m pip install --upgrade pip
+
+python -m pip install six setuptools wheel
+
+python -m pip install pygrowup==0.8.2 --no-build-isolation
+
+python -m pip install -r requirements.txt
+
+python -m pip install -r requirements-dev.txt
 ```
 
 Jalankan layanan (biarkan terminal ini hidup):
