@@ -59,15 +59,16 @@ Notebook pengembangan **tidak** disertakan dan **tidak** dibutuhkan untuk infere
 
 - **Python 3.13** untuk produksi (diuji 3.13.18). Verifikasi 15 November 2026 dilakukan di venv lengkap Python 3.14.6; notebook ML1 asli berjalan di 3.12.3. Python 3.14.6 baru diverifikasi untuk pengujian, bukan rekomendasi produksi.
 - Lingkungan venv lengkap: scikit-learn 1.9.1 dan `pygrowup` 0.8.2 (seluruh `requirements-dev.txt` terpasang). Jalur Z-score WHO ikut teruji. `requirements.txt` tetap mengunci scikit-learn 1.9.1 untuk ML1 dan tidak diubah pada pembaruan basis ini.
+- **Retrain ML2 (F-06, 7 Desember 2026):** artefak ML2 dilatih ulang dengan scikit-learn 1.9.1 pada dataset asli 1.0.0 memakai venv aktif Python 3.12.3. Retrain ini menghapus `InconsistentVersionWarning`; label cluster tidak dihitung ulang pada basis TKPI 1.1.0 dan tetap `USANG_DATA_LAMA`. Environment produksi yang didokumentasikan tetap Python 3.13; perbedaan Python 3.12.3 vs 3.13 perlu diselaraskan sebelum deployment.
 
-**Konflik versi scikit-learn (nyata, sudah diperiksa):**
+**Status versi scikit-learn (F-06, 7 Desember 2026):**
 
-| Modul | Dibuat dengan | Dampak |
+| Modul | Versi artefak | Status |
 |---|---|---|
 | ML1 (RandomForest) | 1.9.1 | `requirements.txt` mengunci `scikit-learn==1.9.1`. |
-| ML2 (KMeans pipeline) | 1.8.0 | Dimuat di 1.9.1 memunculkan *peringatan versi* ("might lead to breaking code"). **Diverifikasi historis**: 93/93 label cluster lama identik dengan `dataset_dengan_cluster.csv`; output contoh lama juga identik. Pada basis TKPI 1.1.0, label/metrik tersebut ditandai `USANG_DATA_LAMA`. Peringatan **tidak disembunyikan**: dicatat di log startup dan muncul pada `GET /ml2/health` → `catatan_kompatibilitas`. |
+| ML2 (KMeans pipeline) | 1.9.1 (retrain kompatibilitas) | Tidak ada `InconsistentVersionWarning`. Dilatih ulang pada `dataset_dengan_cluster.csv` (basis 1.0.0) dengan parameter pipeline yang sama; prediksi tetap identik dengan 93/93 label lama dan output contoh. Label/metrik tetap `USANG_DATA_LAMA` untuk basis TKPI 1.1.0; refit pada basis TKPI menunggu kebijakan nilai kosong. |
 
-Keputusan historis: satu lingkungan dengan scikit-learn 1.9.1. Verifikasi 15 November 2026 dijalankan dua kali: dengan scikit-learn 1.8.0 yang tersedia, lalu di venv lengkap (`pygrowup` 0.8.2 + scikit-learn 1.9.1) — ML1 dan ML2 lulus. `requirements.txt` tetap mengunci 1.9.1 dan **tidak diubah**. Ranking ML2 `baseline` tidak memakai scikit-learn; hanya `prediksi_cluster` dan label cluster tersimpan yang menyentuh artefak lama. Bila tim ingin nol peringatan versi, opsi tetap: (a) latih ulang pipeline ML2, atau (b) jalankan dua lingkungan/layanan terpisah.
+Riwayat: artefak ML2 lama dibuat dengan scikit-learn 1.8.0 dan sempat memunculkan peringatan versi saat dimuat di 1.9.1. Retrain kompatibilitas menggunakan `FunctionTransformer(log1p) -> StandardScaler -> KMeans(n_clusters=4, n_init=50, random_state=42)` dan **tidak** mengubah algoritma, dataset, atau label. `requirements.txt` tetap mengunci 1.9.1 dan **tidak diubah**. Retrain dijalankan di venv aktif Python 3.12.3; environment produksi Python 3.13 belum diverifikasi dan perlu diselaraskan sebelum deployment.
 
 ## 4. Instalasi dan menjalankan
 
@@ -236,12 +237,12 @@ try {
 - Tidak ada validasi ahli gizi/pengguna; tidak ada label relevansi (accuracy/precision/recall tidak dihitung). Skor relatif terhadap 93 resep.
 - Nilai gizi per porsi tidak disesuaikan umur/berat anak; ukuran porsi bervariasi.
 - Filter bahan berbasis teks bebas (kata inti); tidak menangani salah eja/sinonim lengkap; kuantitas tidak diperiksa.
-- K-Means: metrik lama (silhouette 0,336; ARI 0,762) berasal dari basis 1.0.0 dan ditandai `USANG_DATA_LAMA`. Refit KMeans belum dilakukan karena menunggu kebijakan nilai kosong.
+- K-Means: metrik lama (silhouette 0,336; ARI 0,762) berasal dari basis 1.0.0 dan ditandai `USANG_DATA_LAMA`. Pipeline sudah dilatih ulang pada dataset 1.0.0 dengan scikit-learn 1.9.1 untuk kompatibilitas versi; refit pada basis TKPI belum dilakukan karena menunggu kebijakan nilai kosong.
 - Daftar 4 sel dicurigai lama tidak diterapkan pada basis TKPI; nilai baru R024/R031/R063 wajar dan dipertahankan.
 - 14 resep tanpa gizi tidak diimputasi dan tidak mendapat kredit; bukan berarti nol atau defisiensi.
 
 **Paket**
-- Peringatan versi scikit-learn pada ML2 (bagian 3). Tidak ada autentikasi/rate limit. Lolosnya tes = keberhasilan teknis, bukan validitas ilmiah/klinis.
+- Tidak ada peringatan versi scikit-learn pada ML2 setelah retrain 1.9.1 (bagian 3); label cluster tetap `USANG_DATA_LAMA` untuk basis TKPI. Tidak ada autentikasi/rate limit. Lolosnya tes = keberhasilan teknis, bukan validitas ilmiah/klinis.
 
 ## 10. Deployment server
 
@@ -277,4 +278,6 @@ python -m pytest -v
 | `test_packaging.py` | 4 | tanpa ketergantungan Colab/path absolut; tanpa `.fit(`; hash manifest cocok. |
 | `test_api.py` | 14 | Endpoint, 422/503/500, format error, tanpa echo input, `/docs`; ML1+ML2 di lifespan. |
 
-**Uji nyata tambahan:** `uvicorn` + `GET /health` siap; `php artisan ml:health` exit 0 dengan ML1/ML2 siap. Peringatan versi scikit-learn pada ML2 hanya dicatat sebagai `catatan_kompatibilitas`; integrasi Laravel → API sungguhan tetap belum diuji.
+**Verifikasi F-06 (7 Desember 2026, venv aktif Python 3.12.3, scikit-learn 1.9.1):** `python -m pytest` → 94 lulus, 1 dilewati, 0 gagal; `php artisan ml:verify-basis` → 93 cocok / 0 selisih / exit 0; `php artisan ml:health` → ML1 siap, ML2 siap, exit 0, tanpa `catatan_kompatibilitas` ML2.
+
+**Uji nyata tambahan:** `uvicorn` + `GET /health` siap; `php artisan ml:health` exit 0 dengan ML1/ML2 siap. Integrasi Laravel → API diuji pada 7 Desember 2026 dengan service uvicorn lokal; environment produksi Python 3.13 belum diverifikasi.

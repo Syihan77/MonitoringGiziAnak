@@ -1,13 +1,13 @@
 {
   "versi_model": "1.1.0-tkpi",
-  "dibuat_pada": "2026-11-15T00:00:00+00:00",
+  "dibuat_pada": "2026-12-07T09:29:42+00:00",
   "sumber_data": {
     "nama_berkas": "dataset_resep_gizi_terstandarisasi_berlabelusia_tkpi.csv",
     "asal": "TKPI 2020",
     "jumlah_resep": 93
   },
   "status_cluster": "USANG_DATA_LAMA",
-  "alasan_status_cluster": "Label dan metrik cluster berasal dari basis 1.0.0 (data gizi lama) dan tidak dihitung ulang pada basis TKPI 1.1.0. Refit KMeans menunggu kebijakan nilai kosong yang disetujui.",
+  "alasan_status_cluster": "Label dan metrik cluster berasal dari basis 1.0.0 (data gizi lama) dan tidak dihitung ulang pada basis TKPI 1.1.0. Pipeline KMeans telah dilatih ulang dengan scikit-learn 1.9.1 pada dataset 1.0.0 untuk kompatibilitas versi; label belum diperbarui. Refit KMeans pada basis TKPI menunggu kebijakan nilai kosong yang disetujui.",
   "tindakan_cluster": "Jangan tampilkan label cluster sebagai analisis gizi di Laravel. Artefak joblib dan kolom cluster dipertahankan hanya agar perilaku teknis lama tetap dapat diaudit.",
   "kebijakan_nilai_hilang": "penalti",
   "kolom_nutrisi": {
@@ -105,10 +105,10 @@
   "lambda_keragaman": 0.05,
   "versi_library": {
     "python": "3.12.3",
-    "scikit-learn": "1.8.0",
-    "pandas": "3.0.2",
-    "numpy": "2.4.4",
-    "joblib": "1.5.3"
+    "scikit-learn": "1.9.1",
+    "pandas": "3.1.1",
+    "numpy": "2.5.5",
+    "joblib": "1.6.0"
   },
   "catatan": [
     "Skor = peringkat relatif (persentil) dalam dataset, bukan kecukupan gizi.",
@@ -116,6 +116,7 @@
     "Basis 1.1.0-tkpi memuat 14 resep tanpa seluruh nilai gizi; nilai tetap NULL, tidak diganti 0, dan tidak mendapat kredit ranking.",
     "Kebijakan nilai hilang bawaan adalah penalti; pada top_n=50 yang hanya memprioritaskan vitamin C, 14 resep tanpa gizi dapat muncul di ekor karena hanya 39 nilai vitamin C yang diketahui.",
     "Label dan metrik cluster berasal dari basis lama dan berstatus USANG_DATA_LAMA; jangan ditampilkan sebagai analisis gizi.",
+    "Artefak KMeans/preprocessing telah dilatih ulang dengan scikit-learn 1.9.1 pada dataset 1.0.0 untuk kompatibilitas versi; label cluster belum dihitung ulang pada basis TKPI 1.1.0.",
     "Belum divalidasi terhadap ahli gizi/pengguna."
   ],
   "hasil_keputusan_eksperimen_cluster": {
