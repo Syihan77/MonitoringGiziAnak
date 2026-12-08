@@ -69,7 +69,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 'RATE_LIMIT_EXCEEDED',
                 'Terlalu banyak permintaan. Coba lagi sesaat lagi.',
                 429,
-            );
+            )->withHeaders($e->getHeaders());
         });
 
         // BUG-08/UT-11: route tidak ditemukan -> 404 RESOURCE_NOT_FOUND (envelope standar).
