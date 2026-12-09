@@ -12,6 +12,7 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 
 class RekomendasiController extends Controller
 {
@@ -52,6 +53,11 @@ class RekomendasiController extends Controller
      */
     public function show(Request $request, string $resepId): JsonResponse
     {
+        Validator::make(
+            ['id' => $resepId],
+            ['id' => ['required', 'uuid']],
+        )->validate();
+
         $resep = Resep::with('bahans.bahan')->find($resepId);
 
         if ($resep === null) {
@@ -92,6 +98,11 @@ class RekomendasiController extends Controller
 
     private function anakOrFail(Request $request, string $anakId, string $ability): Anak
     {
+        Validator::make(
+            ['id' => $anakId],
+            ['id' => ['required', 'uuid']],
+        )->validate();
+
         $anak = Anak::with('user')->find($anakId);
 
         if ($anak === null) {

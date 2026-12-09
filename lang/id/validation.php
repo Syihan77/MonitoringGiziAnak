@@ -226,6 +226,7 @@ return [
         'token' => 'token',
         'pantangan' => 'pantangan',
         'pantangan.*.bahan_id' => 'ID bahan pantangan',
+        'items.*.bahan_id' => 'bahan',
         'pantangan.*.alergen' => 'nama alergen',
         'pantangan.*.jenis' => 'jenis pantangan',
     ],

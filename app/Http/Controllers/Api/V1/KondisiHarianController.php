@@ -14,6 +14,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class KondisiHarianController extends Controller
@@ -173,6 +174,11 @@ class KondisiHarianController extends Controller
 
     private function anakOrFail(Request $request, string $anakId, string $ability): Anak
     {
+        Validator::make(
+            ['id' => $anakId],
+            ['id' => ['required', 'uuid']],
+        )->validate();
+
         $anak = Anak::with('user')->find($anakId);
 
         if ($anak === null) {

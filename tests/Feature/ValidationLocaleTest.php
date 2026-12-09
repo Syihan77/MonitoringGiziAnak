@@ -102,6 +102,32 @@ class ValidationLocaleTest extends TestCase
         $this->assertStringNotContainsString('today', $pesan);
     }
 
+    public function test_bug_12_pesan_bahan_id_mudah_dipahami(): void
+    {
+        $ortu = User::factory()->create();
+        $anak = Anak::create([
+            'user_id' => $ortu->id,
+            'nama' => 'Budi',
+            'tanggal_lahir' => '2024-01-15',
+            'jenis_kelamin' => 'L',
+        ]);
+
+        $res = $this->postJson("/api/v1/anak/{$anak->id}/konsumsi", [
+            'tanggal_konsumsi' => '2026-01-15',
+            'metode_input' => 'MANUAL',
+            'items' => [['bahan_id' => '00000000-0000-4000-8000-000000000000', 'porsi_gram' => 100]],
+        ], $this->as($ortu))
+            ->assertBadRequest()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error_code', 'VALIDATION_ERROR')
+            ->assertJsonStructure(['success', 'error_code', 'message', 'errors']);
+
+        $pesan = (string) ($res->json('errors')['items.0.bahan_id'][0] ?? '');
+
+        $this->assertSame('bahan yang dipilih tidak valid.', $pesan);
+        $this->assertStringNotContainsString('items.0.bahan_id', $pesan);
+    }
+
     public function test_bug_12_pesan_protein_memakai_label_ramah(): void
     {
         $this->actingAs(User::factory()->admin()->create(), 'sanctum');
