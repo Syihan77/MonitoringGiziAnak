@@ -29,21 +29,30 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Anak::class, AnakPolicy::class);
 
-        // BUG-16/TC-109: limiter reset password terpisah, 10 permintaan/menit
-        // berdasarkan kombinasi IP + email. Email di-hash agar tidak tersimpan
-        // mentah di cache; email kosong/tidak valid dibatasi per IP saja.
+        // BUG-16/TC-109: limiter reset password berlapis. Lapisan pertama 10
+        // permintaan/menit per kombinasi IP + email (email di-hash agar tidak
+        // tersimpan mentah di cache; email kosong/tidak valid dibatasi per IP).
+        // Lapisan kedua 60 permintaan/menit per IP agar email berbeda dari IP
+        // yang sama tetap dibatasi. Keduanya dikembalikan bersama sehingga
+        // dievaluasi sebelum kuota mana pun dinaikkan (tanpa double counting).
         RateLimiter::for('reset-password', function (Request $request) {
             $rawEmail = $request->input('email');
             $email = is_string($rawEmail) ? strtolower(trim($rawEmail)) : '';
             $ip = (string) $request->ip();
 
+            $limits = [];
+
             if ($email === '' || filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-                return Limit::perMinute(10)->by('reset-password|ip:'.$ip);
+                $limits[] = Limit::perMinute(10)->by('reset-password|ip:'.$ip);
+            } else {
+                $limits[] = Limit::perMinute(10)->by(
+                    'reset-password|ip:'.$ip.'|email:'.hash('sha256', $email),
+                );
             }
 
-            return Limit::perMinute(10)->by(
-                'reset-password|ip:'.$ip.'|email:'.hash('sha256', $email),
-            );
+            $limits[] = Limit::perMinute(60)->by('reset-password|ip-total:'.$ip);
+
+            return $limits;
         });
 
         ResetPassword::toMailUsing(function ($notifiable, string $token): MailMessage {

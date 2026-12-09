@@ -134,4 +134,52 @@ class ResetPasswordRateLimitTest extends TestCase
             ->assertStatus(400)
             ->assertJsonPath('error_code', 'INVALID_RESET_TOKEN');
     }
+
+    public function test_email_berbeda_dari_ip_sama_dibatasi_total_60_per_menit(): void
+    {
+        for ($i = 1; $i <= 60; $i++) {
+            $this->requestReset("pengguna{$i}@example.com")
+                ->assertStatus(400)
+                ->assertJsonPath('error_code', 'INVALID_RESET_TOKEN');
+        }
+
+        $res = $this->requestReset('pengguna61@example.com');
+
+        $res->assertStatus(429)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error_code', 'RATE_LIMIT_EXCEEDED')
+            ->assertJsonStructure(['success', 'error_code', 'message'])
+            ->assertHeader('Retry-After')
+            ->assertHeader('X-RateLimit-Limit', '60');
+
+        $this->assertStringContainsString('Terlalu banyak permintaan', (string) $res->json('message'));
+    }
+
+    public function test_ip_berbeda_memiliki_penghitung_total_terpisah(): void
+    {
+        for ($i = 1; $i <= 60; $i++) {
+            $this->requestReset("pengguna{$i}@example.com", '10.2.0.1')->assertStatus(400);
+        }
+
+        $this->requestReset('pengguna61@example.com', '10.2.0.1')->assertStatus(429);
+
+        $this->requestReset('pengguna61@example.com', '10.2.0.2')
+            ->assertStatus(400)
+            ->assertJsonPath('error_code', 'INVALID_RESET_TOKEN');
+    }
+
+    public function test_total_per_ip_pulih_setelah_periode_limiter_berakhir(): void
+    {
+        for ($i = 1; $i <= 60; $i++) {
+            $this->requestReset("pengguna{$i}@example.com", '10.3.0.1')->assertStatus(400);
+        }
+
+        $this->requestReset('pengguna61@example.com', '10.3.0.1')->assertStatus(429);
+
+        $this->travel(61)->seconds();
+
+        $this->requestReset('pengguna61@example.com', '10.3.0.1')
+            ->assertStatus(400)
+            ->assertJsonPath('error_code', 'INVALID_RESET_TOKEN');
+    }
 }

@@ -15,8 +15,9 @@ use Illuminate\Support\Facades\Route;
 
 // Kontrak API berversi eksplisit (SKPL §4.6.2): /api/v1/...
 
-// BUG-16/TC-109: reset password memakai named limiter terpisah (IP + email),
-// sengaja di luar grup throttle global agar kuotanya tidak bercampur.
+// BUG-16/TC-109: reset password memakai named limiter berlapis (IP + email
+// dan total per IP), sengaja di luar grup throttle global agar kuotanya tidak
+// bercampur.
 Route::prefix('v1')->group(function () {
     Route::post('/auth/reset-password', [AuthController::class, 'resetPassword'])
         ->middleware('throttle:reset-password');
