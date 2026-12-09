@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -67,7 +69,34 @@ return Application::configure(basePath: dirname(__DIR__))
                 'RATE_LIMIT_EXCEEDED',
                 'Terlalu banyak permintaan. Coba lagi sesaat lagi.',
                 429,
+            )->withHeaders($e->getHeaders());
+        });
+
+        // BUG-08/UT-11: route tidak ditemukan -> 404 RESOURCE_NOT_FOUND (envelope standar).
+        $exceptions->render(function (NotFoundHttpException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return ApiResponse::error(
+                'RESOURCE_NOT_FOUND',
+                'Endpoint atau data yang diminta tidak ditemukan.',
+                404,
             );
+        });
+
+        // BUG-08/UT-11: HTTP method tidak didukung -> 405 METHOD_NOT_ALLOWED.
+        // Header Allow dipertahankan agar klien tahu method yang tersedia.
+        $exceptions->render(function (MethodNotAllowedHttpException $e, Request $request) {
+            if (! $request->is('api/*')) {
+                return null;
+            }
+
+            return ApiResponse::error(
+                'METHOD_NOT_ALLOWED',
+                'HTTP method tidak didukung untuk endpoint ini.',
+                405,
+            )->withHeaders($e->getHeaders());
         });
 
         // SKPL §5.4.11: token kedaluwarsa -> 401 TOKEN_EXPIRED,

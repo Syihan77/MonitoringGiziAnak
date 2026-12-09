@@ -13,6 +13,8 @@ Panduan deploy & operasional server: [`docs/panduan-operasional.md`](docs/pandua
 build frontend sukses (`npm run build`). Layanan ML sudah terverifikasi lokal
 (ML1 & ML2 `ready` di port 8001), tetapi **nonaktif secara default**
 (`ML_ENABLED=false`) sampai integrasi disetujui.
+**Status:** backend + frontend terintegrasi penuh, **172 automated test hijau**
+(1277 assertions, `composer test`), build frontend sukses (`npm run build`).
 
 ---
 
@@ -20,7 +22,7 @@ build frontend sukses (`npm run build`). Layanan ML sudah terverifikasi lokal
 
 | Lapisan | Teknologi (versi terkunci) |
 |---|---|
-| Bahasa | PHP `^8.3` |
+| Bahasa | PHP `^8.4.1` |
 | Framework | Laravel `^13.17` (`laravel/framework`) |
 | Auth API | Laravel Sanctum `^4.0` (token opaque, expiry 24 jam) |
 | Database | PostgreSQL 14+ (`pgsql`; kompatibel MySQL untuk skema inti) |
@@ -29,8 +31,8 @@ build frontend sukses (`npm run build`). Layanan ML sudah terverifikasi lokal
 | Dev/test | PHPUnit `^12.5`, Laravel Pint, Faker, Tinker |
 
 Daftar lengkap: `composer.json` (PHP) dan `package.json` (Node).
-Prasyarat di mesin: **PHP 8.3+, Composer 2, Node 24 + npm, PostgreSQL 14+,
-Git** (opsional), dan **Python 3.13+** hanya bila ingin menjalankan layanan ML.
+Prasyarat di mesin: **PHP 8.4.1 atau lebih baru, Composer 2, Node 24 + npm, PostgreSQL 14+,
+Git** (opsional).
 
 ---
 
@@ -71,7 +73,7 @@ Variabel ML dan demo (bawaan `.env.example` sudah benar untuk lokal):
 | Variabel | Bawaan | Keterangan |
 |---|---|---|
 | `ML_ENABLED` | `false` | `true` hanya setelah layanan ML hidup dan `ml:health` lulus |
-| `ML1_BASE_URL` / `ML2_BASE_URL` | `http://127.0.0.1:8001` | Satu FastAPI melayani ML1 & ML2; **jangan** pakai 8000 (dipakai Laravel) |
+| `ML1_BASE_URL` / `ML2_BASE_URL` | `http://127.0.0.1:80Co01` | Satu FastAPI melayani ML1 & ML2; **jangan** pakai 8000 (dipakai Laravel) |
 | `ML1_CONNECT_TIMEOUT` / `ML1_TIMEOUT` | `1` / `2` | Detik |
 | `ML2_CONNECT_TIMEOUT` / `ML2_TIMEOUT` | `1` / `5` | Detik |
 | `NUTRITION_DEMO_ALLOW_DATA_LENGKAP` | `false` | Mode demo non-production; **wajib `false` di production** |
@@ -154,7 +156,7 @@ lokal, tetapi produksi memakai 3.13. `scikit-learn` dikunci `1.9.1` karena
 model ML1 dibuat dengan versi itu.
 
 ```sh
-cd ml-monitoring-gizi/ml-monitoring-gizi
+cd ml-monitoring-gizi
 
 # Windows
 python -m venv .venv

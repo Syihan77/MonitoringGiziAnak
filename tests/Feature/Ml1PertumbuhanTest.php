@@ -24,8 +24,8 @@ class Ml1PertumbuhanTest extends TestCase
         Http::preventStrayRequests();
         config()->set('services.ml.enabled', true);
         // Kunci alamat ML agar tes tidak bergantung pada .env mesin pengembang.
-        config()->set('services.ml.ml1.base_url', 'http://127.0.0.1:8000');
-        config()->set('services.ml.ml2.base_url', 'http://127.0.0.1:8000');
+        config()->set('services.ml.ml1.base_url', 'http://127.0.0.1:8001');
+        config()->set('services.ml.ml2.base_url', 'http://127.0.0.1:8001');
     }
 
     private function as(User $user): array
@@ -87,7 +87,7 @@ class Ml1PertumbuhanTest extends TestCase
     public function test_ml1_sukses_tetapi_kategori_tetap_baseline(): void
     {
         Http::fake([
-            'http://127.0.0.1:8000/ml1/prediksi' => Http::response($this->responsMl1(), 200),
+            'http://127.0.0.1:8001/ml1/prediksi' => Http::response($this->responsMl1(), 200),
         ]);
 
         $ortu = User::factory()->create();
@@ -110,7 +110,7 @@ class Ml1PertumbuhanTest extends TestCase
         Http::assertSent(function (Request $request) use ($anak): bool {
             $data = $request->data();
 
-            return $request->url() === 'http://127.0.0.1:8000/ml1/prediksi'
+            return $request->url() === 'http://127.0.0.1:8001/ml1/prediksi'
                 && $data === [
                     'usia_bulan' => 24,
                     'jk' => 'L',

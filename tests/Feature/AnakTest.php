@@ -172,6 +172,30 @@ class AnakTest extends TestCase
             ->assertNotFound()->assertJsonPath('error_code', 'RESOURCE_NOT_FOUND');
     }
 
+    public function test_detail_anak_dengan_id_bukan_uuid_400(): void
+    {
+        $ortu = User::factory()->create();
+
+        foreach (['abc', '0', '123e4567-e89b-12d3-a456-42661417400'] as $id) {
+            $this->getJson("/api/v1/anak/{$id}", $this->as($ortu))
+                ->assertBadRequest()
+                ->assertJsonPath('success', false)
+                ->assertJsonPath('error_code', 'VALIDATION_ERROR')
+                ->assertJsonStructure(['success', 'error_code', 'message', 'errors' => ['id']]);
+        }
+    }
+
+    public function test_detail_anak_id_valid_200(): void
+    {
+        $ortu = User::factory()->create();
+        $anak = Anak::create([...$this->anakPayload(), 'user_id' => $ortu->id]);
+
+        $this->getJson("/api/v1/anak/{$anak->id}", $this->as($ortu))
+            ->assertOk()
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('data.anak_id', $anak->id);
+    }
+
     public function test_tanpa_token_401(): void
     {
         $this->getJson('/api/v1/anak')
