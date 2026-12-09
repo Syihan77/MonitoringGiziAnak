@@ -17,8 +17,8 @@ Semua deviasi harus disetujui pemilik produk sebelum pilot.
 ## 2. `PATCH` dan `DELETE` pada anak
 
 - SKPL: pembaruan profil anak memakai `PUT`.
-- Implementasi: `PUT`, `PATCH`, dan `DELETE /anak/{id}` tersedia untuk pemilik
-  atau admin.
+- Implementasi: `PUT`, `PATCH`, dan `DELETE /anak/{id}` tersedia hanya untuk
+  pemilik. Admin bersifat baca-saja untuk data anak.
 - Alasan: `PATCH` memudahkan pembaruan sebagian; `DELETE` diperlukan untuk
   koreksi data yang salah saat pendampingan.
 - Dampak: ini superset kontrak. Klien lama yang hanya memakai `PUT` tetap
@@ -72,13 +72,57 @@ Semua deviasi harus disetujui pemilik produk sebelum pilot.
 ## 4. Dukungan usia 0–60 bulan
 
 - SKPL: target utama 12–59 bulan.
-- Implementasi: validasi pertumbuhan menerima 0–60 bulan, sedangkan resep
-  memiliki batas `usia_min_bulan` sendiri.
+- Implementasi: pendaftaran, pembaruan profil, impor CSV, dan validasi
+  pertumbuhan menerima usia 0–60 bulan; resep memiliki batas
+  `usia_min_bulan` sendiri.
 - Alasan: baku WHO menyediakan data 0–60 bulan; membatasi input akan
   menghalangi pemantauan bayi dan anak tepat 60 bulan.
 - Dampak: rekomendasi menu tetap memakai batas usia resep. Resep pada dataset
   saat ini memiliki `usia_min_bulan=12`, sehingga tidak ditawarkan untuk bayi
   di bawah 12 bulan.
+
+## 5. Admin baca-saja untuk data anak
+
+- SKPL RBAC: kolom admin pada area anak ditulis “—”.
+- Implementasi: admin dapat membaca seluruh data anak (`AnakPolicy::view`),
+  tetapi tidak dapat membuat, mengubah, atau menghapus data anak; operasi tulis
+  tetap milik orang tua. Admin hanya mengelola data referensi dan impor.
+- Alasan: admin adalah pengelola sistem/referensi, bukan pencatat data
+  pertumbuhan anak; impor massal tetap tersedia untuk kebutuhan pilot.
+- Dampak: endpoint tulis anak mengembalikan 403 bagi admin.
+
+## 6. Audit log sinkron dan terisolasi
+
+- SKPL F-14: pencatatan audit dilakukan secara asinkron.
+- Implementasi: `AuditLogger` menulis ke tabel `audit_logs` secara sinkron dan
+  kegagalannya diisolasi agar tidak menggagalkan transaksi utama.
+- Alasan: volume pilot masih kecil; penulisan sinkron menghindari worker queue
+  tambahan dan menjaga jejak audit langsung tersedia.
+- Dampak: tidak ada job/queue audit; kegagalan audit dilaporkan terpisah dan
+  tidak membatalkan aksi pengguna.
+
+## 7. Label ranking sintetis dan evaluasi NDCG@K tidak diadopsi
+
+- SKPL terkait: SKPL-ML2-05, SKPL-ML2-06, SKPL-ML2-08, UT-36, UT-37,
+  SKPL-NF-DAT-04, SKPL-NF-DAT-06.
+- Implementasi: tabel `skenario_rankings` dan `label_rankings` dihapus
+  (migrasi `2026_11_10_000001_drop_skenario_dan_label_ranking`). Tidak ada
+  label sintetis, tidak ada laporan NDCG@K, tidak ada riwayat label awal vs
+  validasi ahli.
+- Alasan: resep pada basis ML2 (93 resep TKPI) disusun dan diverifikasi
+  oleh ahli gizi. Validasi ahli melekat pada data resep melalui
+  `status_verifikasi_data`, `nama_pemverifikasi`, dan `tanggal_verifikasi`
+  (lihat `Resep`). Karena itu alur label sintetis → tinjauan ahli
+  (KEP-07) tidak diperlukan.
+- Dampak:
+  - Tidak ada skenario/label ranking terpisah; evaluasi ML2 bersifat teknis
+    (uji skor, filter bahan, sanity ranking) dan validasi ahli atas basis resep.
+  - Tidak ada klaim “model lebih baik daripada baseline”; SKPL-ML2-09 tetap
+    berlaku dan diperkuat: tidak ada label relevansi sama sekali.
+  - Rekomendasi tetap SARAN menu; tidak otomatis menjadi catatan konsumsi anak.
+- Catatan: bila suatu saat dibutuhkan label relevansi (mis. validasi ahli
+  formal dengan rubrik), skema lama tersimpan di riwayat git dan dapat
+  dihidupkan kembali.
 
 ## Catatan implementasi (bukan perubahan kontrak)
 
