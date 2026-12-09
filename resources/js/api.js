@@ -116,7 +116,7 @@
     }
 
     if (pending.pertumbuhan) {
-      await post(`/anak/${anakId}/pertumbuhan`, pending.pertumbuhan);
+      await window.NutriApi.ukurCreate(anakId, pending.pertumbuhan);
     }
 
     sessionStorage.setItem('lastAnakId', anakId);

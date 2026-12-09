@@ -236,7 +236,8 @@
 
         const email = regAkun.email;
         const jk = (dataAnak.jenisKelamin || '').toLowerCase().startsWith('laki') ? 'L' : 'P';
-        const today = new Date().toISOString().slice(0, 10);
+        const hariIni = new Date();
+        const today = `${hariIni.getFullYear()}-${String(hariIni.getMonth() + 1).padStart(2, '0')}-${String(hariIni.getDate()).padStart(2, '0')}`;
         const pendingOnboarding = {
           email,
           role: 'orang_tua',
