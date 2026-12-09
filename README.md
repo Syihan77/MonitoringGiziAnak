@@ -8,6 +8,11 @@ Z-score antropometri mengacu standar WHO/Kemenkes (Permenkes No. 2/2020).
 Acuan kontrak: SKPL v2.0. Detail kontrak API: [`docs/kontrak-api.md`](docs/kontrak-api.md).
 Panduan deploy & operasional server: [`docs/panduan-operasional.md`](docs/panduan-operasional.md).
 
+**Status:** backend + frontend terintegrasi penuh, **191 test PHP hijau**
+(1.340 assertions, `composer test`) + **14 test JS** (`npm run test:js`),
+build frontend sukses (`npm run build`). Layanan ML sudah terverifikasi lokal
+(ML1 & ML2 `ready` di port 8001), tetapi **nonaktif secara default**
+(`ML_ENABLED=false`) sampai integrasi disetujui.
 **Status:** backend + frontend terintegrasi penuh, **172 automated test hijau**
 (1277 assertions, `composer test`), build frontend sukses (`npm run build`).
 
@@ -61,6 +66,7 @@ nilai bawaan yang aman; isi manual yang wajib:
 | `DB_DATABASE` | `gizi_db` | Database utama |
 | `DB_USERNAME` / `DB_PASSWORD` | `gizi` / `••••••` | Kredensial asli hanya di `.env` lokal, **jangan** ke `.env.example` |
 | `DESA_NAMA` | `Nama Desa` | Dipakai seeder wilayah |
+| `MAIL_MAILER` | `smtp` / `log` | Lokal: `log` (tautan reset di `storage/logs/laravel.log`) atau `smtp` Gmail dengan App Password; produksi lewat SMTP/provider |
 
 Variabel ML dan demo (bawaan `.env.example` sudah benar untuk lokal):
 

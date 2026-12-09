@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Anak;
 use App\Policies\AnakPolicy;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -68,6 +69,17 @@ class AppServiceProvider extends ServiceProvider
                 ->action('Reset Kata Sandi', $url)
                 ->line('Tautan ini berlaku '.(int) config('auth.passwords.users.expire').' menit.')
                 ->line('Jika Anda tidak meminta reset, abaikan email ini.');
+        });
+
+        VerifyEmail::toMailUsing(function ($notifiable, string $url): MailMessage {
+            return (new MailMessage)
+                ->subject('Verifikasi Email NutriTumbuh')
+                ->greeting('Halo '.$notifiable->nama.',')
+                ->line('Terima kasih telah mendaftar di NutriTumbuh.')
+                ->line('Klik tombol di bawah untuk memverifikasi alamat email Anda.')
+                ->action('Verifikasi Email', $url)
+                ->line('Tautan ini berlaku '.(int) config('auth.verification.expire', 60).' menit.')
+                ->line('Jika Anda tidak membuat akun, abaikan email ini.');
         });
     }
 }

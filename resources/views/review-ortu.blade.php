@@ -212,7 +212,8 @@
         window.location.href = '/data-pertumbuhan';
       });
 
-      // 6. Handle Tombol Simpan & Lanjutkan -> register + simpan anak + ukur via API.
+      // 6. Handle Tombol Simpan & Lanjutkan -> registrasi lalu arahkan ke verifikasi email.
+      // Data anak & pertumbuhan ditunda sampai user login pasca-verifikasi.
       const btnSimpan = document.getElementById('btn-simpan');
       btnSimpan.addEventListener('click', async () => {
         const originalText = btnSimpan.innerHTML;
@@ -233,50 +234,76 @@
         btnSimpan.disabled = true;
         btnSimpan.style.opacity = '0.7';
 
+        const email = regAkun.email;
+        const jk = (dataAnak.jenisKelamin || '').toLowerCase().startsWith('laki') ? 'L' : 'P';
+        const hariIni = new Date();
+        const today = `${hariIni.getFullYear()}-${String(hariIni.getMonth() + 1).padStart(2, '0')}-${String(hariIni.getDate()).padStart(2, '0')}`;
+        const pendingOnboarding = {
+          email,
+          role: 'orang_tua',
+          anak: {
+            nama: dataAnak.namaAnak,
+            tanggal_lahir: dataAnak.tanggalLahirAnak,
+            jenis_kelamin: jk,
+            alamat: dataAnak.alamatAnak || undefined,
+            pantangan: Array.isArray(dataAnak.pantangan) ? dataAnak.pantangan : [],
+          },
+          pertumbuhan: {
+            berat_badan_kg: Number(dataPertumbuhan.beratBadan),
+            tinggi_badan_cm: Number(dataPertumbuhan.tinggiBadan),
+            tanggal_ukur: today,
+          },
+        };
+
+        const keHalamanVerifikasi = () => {
+          localStorage.setItem('pendingOnboarding', JSON.stringify(pendingOnboarding));
+          localStorage.setItem('regEmail', email);
+          sessionStorage.removeItem('regAkun');
+          window.location.href = '/verifikasi-email';
+        };
+
         try {
-          // 1. Registrasi (abaikan bila email sudah terdaftar -> lanjut login).
           try {
+            // 1. Registrasi akun. Email verifikasi dikirim oleh backend.
             await window.NutriApi.register({
               nama: dataOrtu.namaLengkap,
-              email: regAkun.email,
+              email,
               password: regAkun.password,
               role: 'orang_tua',
               wilayah_posyandu: dataOrtu.wilayahPosyandu,
               no_telp: dataOrtu.noTelp || undefined,
               consent_approved: true,
             });
+
+            keHalamanVerifikasi();
+            return;
           } catch (err) {
-            if (!(err && err.error_code === 'VALIDATION_ERROR' && err.errors && err.errors.email)) throw err;
+            const emailSudahAda = err && err.error_code === 'VALIDATION_ERROR' && err.errors && err.errors.email;
+            if (!emailSudahAda) throw err;
+
+            // Akun mungkin sudah dibuat pada percobaan sebelumnya.
+            try {
+              await window.NutriApi.login(email, regAkun.password);
+            } catch (loginErr) {
+              if (loginErr && loginErr.error_code === 'EMAIL_NOT_VERIFIED') {
+                keHalamanVerifikasi();
+                return;
+              }
+              throw loginErr;
+            }
+
+            // Akun lama/terverifikasi: simpan onboarding yang tertunda lalu masuk dashboard.
+            localStorage.setItem('pendingOnboarding', JSON.stringify(pendingOnboarding));
+            sessionStorage.removeItem('regAkun');
+            try {
+              await window.NutriApi.flushPendingOnboarding(email);
+            } catch (flushErr) {
+              console.warn('Data anak tertunda belum tersimpan:', flushErr && flushErr.message);
+            }
+
+            window.location.href = '/db-ortu';
+            return;
           }
-
-          // 2. Login utk token.
-          await window.NutriApi.login(regAkun.email, regAkun.password);
-
-          // 3. Simpan anak.
-          const jk = (dataAnak.jenisKelamin || '').toLowerCase().startsWith('laki') ? 'L' : 'P';
-          const anak = await window.NutriApi.anakCreate({
-            nama: dataAnak.namaAnak,
-            tanggal_lahir: dataAnak.tanggalLahirAnak,
-            jenis_kelamin: jk,
-            alamat: dataAnak.alamatAnak || undefined,
-            pantangan: Array.isArray(dataAnak.pantangan) ? dataAnak.pantangan : [],
-          });
-
-          // 4. Simpan pengukuran awal (tanggal ukur = hari ini).
-          const hariIni = new Date();
-          const today = `${hariIni.getFullYear()}-${String(hariIni.getMonth() + 1).padStart(2, '0')}-${String(hariIni.getDate()).padStart(2, '0')}`;
-          const ukur = await window.NutriApi.ukurCreate(anak.anak_id, {
-            berat_badan_kg: Number(dataPertumbuhan.beratBadan),
-            tinggi_badan_cm: Number(dataPertumbuhan.tinggiBadan),
-            tanggal_ukur: today,
-          });
-
-          // 5. Bersihkan data wizard (termasuk password transit).
-          ['regAkun', 'ortuDataStep1', 'anakDataStep2', 'pertumbuhanDataStep3', 'registrationComplete']
-            .forEach((k) => sessionStorage.removeItem(k));
-          sessionStorage.setItem('lastAnakId', anak.anak_id);
-
-          window.location.href = '/db-ortu';
         } catch (err) {
           resetBtn();
           alert(pesanGalat(err));
