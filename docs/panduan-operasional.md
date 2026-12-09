@@ -4,7 +4,7 @@ Untuk penanggung jawab server (bukan backend dev).
 
 ## 1. Prasyarat
 
-PHP 8.5 + Composer, Node 24, PostgreSQL 14+, web server + HTTPS (SKPL 4.1.5:
+PHP 8.4.1 atau lebih baru + Composer, Node 24, PostgreSQL 14+, web server + HTTPS (SKPL 4.1.5:
 wajib TLS 1.2+ di produksi), Ubuntu LTS + 2 vCPU/4 GB (SKPL 5.2).
 
 ## 2. Instalasi pertama
@@ -133,7 +133,7 @@ Perintah read-only ini membandingkan 10 kolom gizi. Hasil 15 November 2026:
 93 baris, 93 cocok, 0 selisih, exit code 0. Jangan melonggarkan gate.
 
 Cek kesiapan layanan dan kedua modul (exit non-zero hanya bila service/modul
-tidak siap; catatan kompatibilitas scikit-learn hanya peringatan):
+tidak siap; catatan kompatibilitas scikit-learn, bila ada, hanya peringatan):
 
 ```sh
 php artisan ml:health
@@ -141,7 +141,9 @@ php artisan ml:health
 
 Label dan metrik K-Means masih berasal dari basis lama. `config_model.json`
 menandainya `status_cluster: "USANG_DATA_LAMA"`; refit menunggu kebijakan nilai
-kosong. Jangan menampilkan label cluster sebagai analisis gizi di Laravel.
+kosong. Pipeline ML2 sudah dilatih ulang dengan scikit-learn 1.9.1 pada dataset
+1.0.0 untuk kompatibilitas versi; label tetap `USANG_DATA_LAMA` untuk basis TKPI
+1.1.0. Jangan menampilkan label cluster sebagai analisis gizi di Laravel.
 `ML_ENABLED` tetap `false` dan flag demo `false` sampai integrasi disetujui;
 rekomendasi memakai fallback aturan.
 
@@ -210,8 +212,8 @@ curl https://<host>/api/v1/ping
 
 ## 12. Serah terima: layanan ML
 
-Lokasi paket ML dipertahankan di `ml-monitoring-gizi/ml-monitoring-gizi/`
-(Windows: `ml-monitoring-gizi\ml-monitoring-gizi\`). Layanan ML adalah proses
+Lokasi paket ML ada di `ml-monitoring-gizi/`
+(Windows: `ml-monitoring-gizi\`). Layanan ML adalah proses
 Python terpisah dari Laravel.
 
 **(a) Perubahan proyek**
@@ -254,9 +256,12 @@ folder model di dalam paket.
 - Produksi: Python 3.13 (diuji 3.13.18). Paket juga lulus diuji pada Python
   3.14.6; gunakan 3.14 untuk verifikasi lokal bila 3.13 tidak tersedia.
   scikit-learn `1.9.1`; `pygrowup 0.8.2`.
+- Catatan F-06: retrain kompatibilitas ML2 dijalankan di Python 3.12.3 dengan
+  scikit-learn 1.9.1. Environment produksi tetap Python 3.13; selaraskan dan
+  verifikasi ulang sebelum deployment.
 - Windows:
   ```bat
-  cd ml-monitoring-gizi\ml-monitoring-gizi
+  cd ml-monitoring-gizi
   py -3.13 -m venv .venv        # atau: py -3.14 -m venv .venv (uji lokal)
   .venv\Scripts\activate
   python -m pip install --upgrade pip
@@ -266,7 +271,7 @@ folder model di dalam paket.
   ```
 - Linux:
   ```sh
-  cd ml-monitoring-gizi/ml-monitoring-gizi
+  cd ml-monitoring-gizi
   python3.13 -m venv .venv      # atau python3.14 untuk uji lokal
   source .venv/bin/activate
   python -m pip install --upgrade pip

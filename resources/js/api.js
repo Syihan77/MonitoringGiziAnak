@@ -101,6 +101,8 @@
     put,
     del,
     register: (payload) => post('/auth/register', payload),
+    forgotPassword: (email) => post('/auth/forgot-password', { email }),
+    resetPassword: (payload) => post('/auth/reset-password', payload),
     login: async (email, password) => {
       const data = await post('/auth/login', { email, password });
       setSession(data);

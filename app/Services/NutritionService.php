@@ -149,6 +149,16 @@ class NutritionService
             foreach (array_keys(self::ZAT_GIZI) as $kolom) {
                 $nilai = $row->bahan?->{$kolom};
 
+                if ($row->bahan === null || $row->bahan->{$kolom} === null) {
+                    \Log::info('GIZI NULL', [
+                        'konsumsi_id' => $row->id,
+                        'bahan_id' => $row->bahan_id,
+                        'nama_bahan' => $row->bahan?->nama_bahan,
+                        'sumber_rujukan' => $row->bahan?->sumber_rujukan,
+                        'kolom' => $kolom,
+                    ]);
+                }
+
                 if ($nilai === null) {
                     $tidakTersedia[$kolom] = true;
 

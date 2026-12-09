@@ -27,8 +27,8 @@ class RekomendasiMl2Test extends TestCase
         Http::preventStrayRequests();
         config()->set('services.ml.enabled', true);
         // Kunci alamat ML agar tes tidak bergantung pada .env mesin pengembang.
-        config()->set('services.ml.ml1.base_url', 'http://127.0.0.1:8000');
-        config()->set('services.ml.ml2.base_url', 'http://127.0.0.1:8000');
+        config()->set('services.ml.ml1.base_url', 'http://127.0.0.1:8001');
+        config()->set('services.ml.ml2.base_url', 'http://127.0.0.1:8001');
     }
 
     private function as(User $user): array
@@ -226,7 +226,7 @@ class RekomendasiMl2Test extends TestCase
         ]);
 
         Http::fake([
-            'http://127.0.0.1:8000/ml2/rekomendasi' => Http::response(
+            'http://127.0.0.1:8001/ml2/rekomendasi' => Http::response(
                 $this->responsMl2(['R1']),
                 200,
             ),
@@ -256,7 +256,7 @@ class RekomendasiMl2Test extends TestCase
         $this->mockAnalisis();
 
         Http::fake([
-            'http://127.0.0.1:8000/ml2/rekomendasi' => Http::response(
+            'http://127.0.0.1:8001/ml2/rekomendasi' => Http::response(
                 $this->responsMl2(['R3', 'R1', 'R999']),
                 200,
             ),
@@ -299,7 +299,7 @@ class RekomendasiMl2Test extends TestCase
         Http::assertSent(function (Request $request): bool {
             $data = $request->data();
 
-            return $request->url() === 'http://127.0.0.1:8000/ml2/rekomendasi'
+            return $request->url() === 'http://127.0.0.1:8001/ml2/rekomendasi'
                 && $data['top_n'] === 50
                 && $data['metode'] === 'baseline'
                 && $data['kebijakan_nilai_hilang'] === 'penalti'
@@ -326,7 +326,7 @@ class RekomendasiMl2Test extends TestCase
         ]);
 
         Http::fake([
-            'http://127.0.0.1:8000/ml2/rekomendasi' => Http::response(
+            'http://127.0.0.1:8001/ml2/rekomendasi' => Http::response(
                 $this->responsMl2(['R2', 'R1']),
                 200,
             ),
@@ -355,7 +355,7 @@ class RekomendasiMl2Test extends TestCase
         $this->mockAnalisis();
 
         Http::fake([
-            'http://127.0.0.1:8000/ml2/rekomendasi' => Http::response($this->responsMl2(['R1']), 200),
+            'http://127.0.0.1:8001/ml2/rekomendasi' => Http::response($this->responsMl2(['R1']), 200),
         ]);
 
         $this->minta($ortu, $anak, ['top_k' => 1])->assertOk();
@@ -412,7 +412,7 @@ class RekomendasiMl2Test extends TestCase
         ['ortu' => $ortu, 'anak' => $anak] = $this->fixtures();
         $this->mockAnalisis();
         Http::fake([
-            'http://127.0.0.1:8000/ml2/rekomendasi' => Http::response($this->responsMl2([]), 200),
+            'http://127.0.0.1:8001/ml2/rekomendasi' => Http::response($this->responsMl2([]), 200),
         ]);
 
         $this->assertFallback(
@@ -426,7 +426,7 @@ class RekomendasiMl2Test extends TestCase
         ['ortu' => $ortu, 'anak' => $anak] = $this->fixtures();
         $this->mockAnalisis();
         Http::fake([
-            'http://127.0.0.1:8000/ml2/rekomendasi' => Http::response($this->responsMl2(['R999']), 200),
+            'http://127.0.0.1:8001/ml2/rekomendasi' => Http::response($this->responsMl2(['R999']), 200),
         ]);
 
         $this->assertFallback(
@@ -440,7 +440,7 @@ class RekomendasiMl2Test extends TestCase
         ['ortu' => $ortu, 'anak' => $anak] = $this->fixtures();
         $this->mockAnalisis();
         Http::fake([
-            'http://127.0.0.1:8000/ml2/rekomendasi' => Http::response(
+            'http://127.0.0.1:8001/ml2/rekomendasi' => Http::response(
                 $this->responsMl2(['R3', 'R999']),
                 200,
             ),
@@ -465,7 +465,7 @@ class RekomendasiMl2Test extends TestCase
         $this->resep('R4 Perlu Verifikasi', 'R4', $a, Resep::VERIFIKASI_PERLU_VERIFIKASI);
         $this->mockAnalisis();
         Http::fake([
-            'http://127.0.0.1:8000/ml2/rekomendasi' => Http::response($this->responsMl2(['R4']), 200),
+            'http://127.0.0.1:8001/ml2/rekomendasi' => Http::response($this->responsMl2(['R4']), 200),
         ]);
 
         $res = $this->minta($ortu, $anak, ['top_k' => 3])->assertOk();

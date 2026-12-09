@@ -3,14 +3,21 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ForgotPasswordRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
+use App\Http\Requests\ResetPasswordRequest;
 use App\Models\User;
 use App\Support\ApiResponse;
 use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -67,6 +74,78 @@ class AuthController extends Controller
                 'user_id' => $user->id,
             ],
             'Login berhasil',
+        );
+    }
+
+    /**
+     * Kirim tautan reset tanpa membocorkan keberadaan akun.
+     */
+    public function forgotPassword(ForgotPasswordRequest $request): JsonResponse
+    {
+        $email = $request->string('email')->toString();
+        $ipKey = 'forgot-password:ip:'.$request->ip();
+        $accountKey = 'forgot-password:account:'.Str::lower($email);
+
+        $ipLimit = (int) config('auth.passwords.users.reset_ip_limit', 5);
+        $accountLimit = (int) config('auth.passwords.users.reset_account_limit', 3);
+
+        if (RateLimiter::tooManyAttempts($ipKey, $ipLimit)
+            || RateLimiter::tooManyAttempts($accountKey, $accountLimit)) {
+            return ApiResponse::error(
+                'RATE_LIMIT_EXCEEDED',
+                'Terlalu banyak permintaan reset. Coba lagi nanti.',
+                429,
+            );
+        }
+
+        RateLimiter::hit($ipKey, (int) config('auth.passwords.users.reset_ip_decay', 60));
+        RateLimiter::hit($accountKey, (int) config('auth.passwords.users.reset_account_decay', 900));
+
+        try {
+            Password::sendResetLink(['email' => $email]);
+        } catch (Throwable $e) {
+            report($e);
+        }
+
+        AuditLogger::log(User::where('email', $email)->first(), 'reset_password_request');
+
+        return ApiResponse::success(
+            [],
+            'Jika email terdaftar, tautan reset kata sandi telah dikirim.',
+        );
+    }
+
+    /**
+     * Selesaikan reset; token dihapus broker setelah berhasil.
+     */
+    public function resetPassword(ResetPasswordRequest $request): JsonResponse
+    {
+        $status = Password::reset(
+            $request->only('email', 'password', 'password_confirmation', 'token'),
+            function (User $user, string $password): void {
+                $user->forceFill([
+                    'password' => $password,
+                    'remember_token' => Str::random(60),
+                ])->save();
+
+                $user->tokens()->delete();
+                DB::table('sessions')->where('user_id', $user->id)->delete();
+
+                AuditLogger::log($user, 'reset_password');
+            },
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return ApiResponse::success(
+                [],
+                'Kata sandi berhasil diperbarui. Silakan masuk kembali.',
+            );
+        }
+
+        return ApiResponse::error(
+            'INVALID_RESET_TOKEN',
+            'Tautan reset tidak valid atau sudah kedaluwarsa. Minta tautan baru.',
+            400,
         );
     }
 

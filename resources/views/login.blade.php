@@ -55,7 +55,7 @@
 <label class="text" for="password">Kata Sandi</label>
 </div>
 <div class="div-wrapper">
-<a class="text-2" href="#forgot-password">Lupa sandi?</a>
+<a class="text-2" href="/forgot-password">Lupa sandi?</a>
 </div>
 </div>
 <div class="div">

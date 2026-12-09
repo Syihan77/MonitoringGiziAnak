@@ -1,8 +1,9 @@
 # Kontrak API NutriTumbuh v1 (Backend)
 
 Acuan: SKPL v2.0 §5.4. Base URL: `/api/v1`. Format: JSON UTF-8.
-Autentikasi: `Authorization: Bearer <token>` — wajib kecuali `POST auth/register`
-dan `POST auth/login`. Token Sanctum kedaluwarsa 24 jam.
+Autentikasi: `Authorization: Bearer <token>` — wajib kecuali `POST auth/register`,
+`POST auth/login`, `POST auth/forgot-password`, dan `POST auth/reset-password`.
+Token Sanctum kedaluwarsa 24 jam.
 
 ## 1. Envelope
 
@@ -15,6 +16,7 @@ Galat: `{ "success": false, "error_code": "...", "message": "...", "errors?": {.
 |---|---|---|
 | `CONSENT_REQUIRED` | 400 | `consent_approved` false saat registrasi |
 | `VALIDATION_ERROR` | 400 | Field tidak valid; rincian di `errors` |
+| `INVALID_RESET_TOKEN` | 400 | Token reset tidak valid, kedaluwarsa, atau sudah dipakai |
 | `INVALID_CREDENTIALS` | 401 | Email/password salah (tanpa token) |
 | `TOKEN_EXPIRED` | 401 | Bearer tercatat tetapi `expires_at` lewat |
 | `UNAUTHENTICATED` | 401 | Tanpa/bearer tidak valid |
@@ -33,6 +35,16 @@ untuk endpoint daftar; timestamp ISO-8601 UTC (`config/app.php` timezone UTC).
   password (min 8, huruf+angka), role (orang_tua|kader), wilayah_posyandu
   (wajib jika kader + harus terdaftar di master wilayahs), no_telp?, consent_approved`.
 - `POST /auth/login` → 200 `{token, role, user_id}`.
+- `POST /auth/forgot-password` → 200 selalu dengan pesan generik; body `{email}`.
+  Email yang tidak terdaftar mendapat respons yang sama. 429 bila batas per
+  IP/akun terlampaui. Token disimpan sebagai hash di `password_reset_tokens`,
+  berlaku 60 menit (dapat diatur lewat env), dan hanya bisa dipakai sekali.
+- `POST /auth/reset-password` → 200; body `{email, token, password,
+  password_confirmation}`. Aturan password sama dengan registrasi. Token
+  kedaluwarsa/tidak valid/sudah dipakai → 400 `INVALID_RESET_TOKEN`. Reset
+  berhasil mencabut seluruh token Sanctum dan sesi DB pengguna.
+- Halaman web: `/forgot-password` dan `/reset-password/{token}` (nama route
+  `password.reset`).
 - `POST /auth/logout`, `GET /me` (auth).
 
 ### Anak (SKPL-F-03, ortu = pemilik; kader = baca sewilayah; admin = baca semua)

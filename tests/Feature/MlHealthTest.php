@@ -12,8 +12,8 @@ class MlHealthTest extends TestCase
     {
         parent::setUp();
         // Kunci alamat ML agar tes tidak bergantung pada .env mesin pengembang.
-        config()->set('services.ml.ml1.base_url', 'http://127.0.0.1:8000');
-        config()->set('services.ml.ml2.base_url', 'http://127.0.0.1:8000');
+        config()->set('services.ml.ml1.base_url', 'http://127.0.0.1:8001');
+        config()->set('services.ml.ml2.base_url', 'http://127.0.0.1:8001');
     }
 
     private function body(bool $ml1 = true, bool $ml2 = true, array $catatan = []): array
@@ -31,7 +31,7 @@ class MlHealthTest extends TestCase
     public function test_health_sukses_dan_catatan_kompatibilitas_hanya_peringatan(): void
     {
         Http::fake([
-            'http://127.0.0.1:8000/health' => Http::response(
+            'http://127.0.0.1:8001/health' => Http::response(
                 $this->body(catatan: ['InconsistentVersionWarning: versi scikit-learn berbeda']),
                 200,
             ),
@@ -48,7 +48,7 @@ class MlHealthTest extends TestCase
     public function test_health_gagal_bila_salah_satu_modul_tidak_siap(): void
     {
         Http::fake([
-            'http://127.0.0.1:8000/health' => Http::response($this->body(ml1: false), 503),
+            'http://127.0.0.1:8001/health' => Http::response($this->body(ml1: false), 503),
         ]);
 
         $this->artisan('ml:health')
@@ -60,7 +60,7 @@ class MlHealthTest extends TestCase
     public function test_health_gagal_bila_respons_200_tetapi_modul_belum_siap(): void
     {
         Http::fake([
-            'http://127.0.0.1:8000/health' => Http::response($this->body(ml2: false), 200),
+            'http://127.0.0.1:8001/health' => Http::response($this->body(ml2: false), 200),
         ]);
 
         $this->artisan('ml:health')->assertFailed();

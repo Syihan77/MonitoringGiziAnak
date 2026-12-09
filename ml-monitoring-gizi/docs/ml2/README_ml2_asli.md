@@ -1,6 +1,8 @@
 # ML2 — Rekomendasi Resep Gizi Anak (Pencegahan Stunting)
 
 > **Catatan pembaruan 15 November 2026:** dokumen ini adalah arsip asli basis 1.0.0. Basis aktif kini `1.1.0-tkpi` (93 resep TKPI); `ml:verify-basis` Laravel = 93 cocok / 0 selisih. Label dan metrik K-Means di bawah berasal dari basis lama dan ditandai `USANG_DATA_LAMA`; refit menunggu kebijakan nilai kosong. Jangan menampilkan label cluster sebagai analisis gizi. Angka 28/29 dan 4 sel dicurigai di bawah adalah historis.
+>
+> **Catatan F-06 (7 Desember 2026):** artefak aktif di `app/ml2/model` telah dilatih ulang dengan scikit-learn 1.9.1 pada dataset asli 1.0.0 untuk kompatibilitas versi. Label cluster tidak dihitung ulang pada basis TKPI 1.1.0 dan tetap `USANG_DATA_LAMA`.
 
 Dibuat: 2026-10-29T05:57:00+00:00 | Versi model asli: 1.0.0 | Jumlah resep diproses: 93 | scikit-learn 1.8.0
 
@@ -61,4 +63,4 @@ Jawaban: `meta` (versi, bobot ternormalisasi, kandidat layak, alasan pengeluaran
 * Kalsium/zinc tidak diketahui untuk sebagian resep (basis aktif: 15 kalsium, 21 zinc) sehingga resep tersebut tidak dapat dinilai pada zat gizi itu. Angka 27 + sel dicurigai adalah historis basis lama.
 
 ## Dependensi
-Lihat `requirements.txt` (numpy, pandas, scikit-learn, joblib; fastapi/uvicorn opsional). Model joblib sebaiknya dimuat dengan versi scikit-learn yang sama (1.8.0).
+Lihat `requirements.txt` (numpy, pandas, scikit-learn, joblib; fastapi/uvicorn opsional). Model joblib sebaiknya dimuat dengan versi scikit-learn yang sama. Artefak aktif telah di-retrain ke scikit-learn 1.9.1 (F-06); angka 1.8.0 di atas adalah arsip model asli.

@@ -25,6 +25,8 @@
           password asli di file ini.
         -->
         <env name="APP_ENV" value="testing"/>
+        <env name="APP_LOCALE" value="id"/>
+        <env name="APP_FALLBACK_LOCALE" value="id"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
@@ -42,5 +44,7 @@
         <env name="NIGHTWATCH_ENABLED" value="false"/>
         <env name="NUTRITION_DEMO_ALLOW_DATA_LENGKAP" value="false"/>
         <env name="ML_ENABLED" value="false"/>
+        <env name="ML1_BASE_URL" value="http://127.0.0.1:8001" force="true"/>
+        <env name="ML2_BASE_URL" value="http://127.0.0.1:8001" force="true"/>
     </php>
 </phpunit>

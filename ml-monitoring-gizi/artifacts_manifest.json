@@ -49,24 +49,24 @@
       "modul": "ML2",
       "fungsi": "Pipeline log1p -> StandardScaler -> KMeans(K=4)",
       "versi": "1.0.0",
-      "sha256": "18690b243464f53fafd6af5555fbfb67bf7dada48cc52e9265f135616e5028c1",
-      "status_verifikasi": "USANG_DATA_LAMA: dibuat di scikit-learn 1.8.0 dari basis 1.0.0; 93/93 label cluster lama identik dengan dataset_dengan_cluster.csv, tetapi label tidak dihitung ulang pada basis TKPI 1.1.0"
+      "sha256": "c69ae2df4aadad69b7d12a89e540b10a2f3ae15da751c843419ad7f52a08f46b",
+      "status_verifikasi": "USANG_DATA_LAMA: dilatih ulang di scikit-learn 1.9.1 pada dataset 1.0.0; 93/93 label cluster lama identik dengan dataset_dengan_cluster.csv; label tidak dihitung ulang pada basis TKPI 1.1.0"
     },
     {
       "path": "app/ml2/model/preprocessing.joblib",
       "modul": "ML2",
       "fungsi": "Bagian preprocessing saja (tidak dipakai saat inferensi API)",
       "versi": "1.0.0",
-      "sha256": "e476156c37d0f98e9376960d8418fa78fe05c9abc158e9b0f0c39302fb4a1670",
-      "status_verifikasi": "artefak lama; tidak di-refit saat pembaruan basis"
+      "sha256": "54ab66d16766c528928f4eabdcc736dfd4137e3b63d9dd610e78c53693923556",
+      "status_verifikasi": "dibuat ulang bersama pipeline (scikit-learn 1.9.1); tidak dipakai saat inferensi API"
     },
     {
       "path": "app/ml2/model/config_model.json",
       "modul": "ML2",
       "fungsi": "Konfigurasi, fitur clustering, metadata nilai tidak diketahui, metrik",
       "versi": "1.1.0-tkpi",
-      "sha256": "bb7dfefc3cb20d07c5d563b94312ae988fe17ae2995a9741ae4e990979054351",
-      "status_verifikasi": "diuji: status_cluster USANG_DATA_LAMA; metadata_missing TKPI; sel_dicurigai kosong"
+      "sha256": "592036a71489f712ff099e9d3cdb9426c83b773bb31a6bb6b929621c53fb5cdb",
+      "status_verifikasi": "diuji: status_cluster USANG_DATA_LAMA; metadata_missing TKPI; pipeline ML2 retrain scikit-learn 1.9.1"
     },
     {
       "path": "app/ml2/model/basis_resep.csv",
@@ -169,7 +169,7 @@
       "modul": "contoh",
       "fungsi": "Contoh response ML2 (basis TKPI 1.1.0)",
       "versi": "-",
-      "sha256": "0979af5f4ed6969392e69b66ee8dc0b2a4df5b33ca5773f8637acc12415bf16d",
+      "sha256": "e9564c8bbc26f51a2c951770a0a6bfa12062adc191e8a96386268392dcdff76d",
       "status_verifikasi": "diregenerasi dan direproduksi oleh modul"
     }
   ]
