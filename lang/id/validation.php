@@ -179,6 +179,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Nilai Validasi Khusus
+    |--------------------------------------------------------------------------
+    |
+    | Digunakan untuk menerjemahkan nilai parameter aturan, misalnya nilai
+    | "today" pada aturan sebelum/sesudah tanggal.
+    |
+    */
+
+    'values' => [
+        'tanggal_konsumsi' => [
+            'today' => 'hari ini',
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Nama Atribut Validasi Khusus
     |--------------------------------------------------------------------------
     */
@@ -203,8 +219,10 @@ return [
         'berat_badan_kg' => 'berat badan (kg)',
         'tinggi_badan_cm' => 'tinggi badan (cm)',
         'tanggal_ukur' => 'tanggal ukur',
+        'tanggal_konsumsi' => 'Tanggal konsumsi',
         'posisi_ukur' => 'posisi ukur',
         'tinggi_koreksi_cm' => 'tinggi badan terkoreksi (cm)',
+        'protein_per100g' => 'Protein per 100 gram',
         'token' => 'token',
         'pantangan' => 'pantangan',
         'pantangan.*.bahan_id' => 'ID bahan pantangan',

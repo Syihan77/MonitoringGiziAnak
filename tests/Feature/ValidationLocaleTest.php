@@ -75,4 +75,50 @@ class ValidationLocaleTest extends TestCase
             ->assertJsonPath('errors.email.0', 'email harus berupa alamat email yang valid.')
             ->assertJsonPath('errors.password.0', 'kata sandi wajib diisi.');
     }
+
+    public function test_bug_12_pesan_tanggal_konsumsi_memakai_hari_ini(): void
+    {
+        $ortu = User::factory()->create();
+        $anak = Anak::create([
+            'user_id' => $ortu->id,
+            'nama' => 'Budi',
+            'tanggal_lahir' => '2024-01-15',
+            'jenis_kelamin' => 'L',
+        ]);
+
+        $res = $this->postJson("/api/v1/anak/{$anak->id}/konsumsi", [
+            'tanggal_konsumsi' => now()->addDay()->toDateString(),
+            'metode_input' => 'MANUAL',
+            'items' => [['bahan_id' => '00000000-0000-4000-8000-000000000000', 'porsi_gram' => 100]],
+        ], $this->as($ortu))
+            ->assertBadRequest()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error_code', 'VALIDATION_ERROR')
+            ->assertJsonStructure(['success', 'error_code', 'message', 'errors' => ['tanggal_konsumsi']]);
+
+        $pesan = (string) $res->json('errors.tanggal_konsumsi.0');
+
+        $this->assertStringContainsString('hari ini', $pesan);
+        $this->assertStringNotContainsString('today', $pesan);
+    }
+
+    public function test_bug_12_pesan_protein_memakai_label_ramah(): void
+    {
+        $this->actingAs(User::factory()->admin()->create(), 'sanctum');
+
+        $res = $this->postJson('/api/v1/bahan-makanan', [
+            'nama_bahan' => 'Bahan Uji Protein',
+            'kelompok_gizi' => 'Uji',
+            'protein_per100g' => -1,
+        ])
+            ->assertBadRequest()
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('error_code', 'VALIDATION_ERROR')
+            ->assertJsonStructure(['success', 'error_code', 'message', 'errors' => ['protein_per100g']]);
+
+        $pesan = (string) $res->json('errors.protein_per100g.0');
+
+        $this->assertStringContainsString('Protein per 100 gram', $pesan);
+        $this->assertStringNotContainsString('protein_per100g', $pesan);
+    }
 }
