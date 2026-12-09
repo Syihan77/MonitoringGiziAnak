@@ -133,7 +133,7 @@ Dokumen ini terdiri atas delapan bab dan empat lampiran. BAB I menjelaskan penda
 
 ## 2.1 Perspektif Produk
 
-Sistem merupakan produk perangkat lunak baru (bukan pengembangan dari sistem lama) yang dibangun dengan arsitektur client-server tiga lapis (three-tier): lapisan antarmuka pengguna (klien web dan mobile), lapisan logika bisnis/layanan (REST API backend termasuk Rule-Based Nutrition Engine, komponen ML #1, dan komponen Hybrid Recipe Ranking/ML #2), serta lapisan basis data (PostgreSQL/MySQL). **[REVISI]** Sistem bersifat mandiri (standalone) namun dapat berintegrasi secara administratif dengan data rujukan gizi nasional (TKPI) maupun internasional (USDA FoodData Central) sebagai sumber data kandungan gizi bahan makanan, serta menggunakan dataset resep baduta yang bersumber dari Buku Resep Menu Bergizi Dapur Sehat Atasi Stunting (Dashat) Nusantara. Rincian arsitektur dijelaskan pada sub-bab 6.6.
+Sistem merupakan produk perangkat lunak baru (bukan pengembangan dari sistem lama) yang dibangun dengan arsitektur client-server tiga lapis (three-tier): lapisan antarmuka pengguna (klien web dan mobile), lapisan logika bisnis/layanan (REST API backend termasuk Rule-Based Nutrition Engine, komponen ML #1, dan komponen Hybrid Recipe Ranking/ML #2), serta lapisan basis data (PostgreSQL). **[REVISI]** Sistem bersifat mandiri (standalone) namun dapat berintegrasi secara administratif dengan data rujukan gizi nasional (TKPI) maupun internasional (USDA FoodData Central) sebagai sumber data kandungan gizi bahan makanan, serta menggunakan dataset resep baduta yang bersumber dari Buku Resep Menu Bergizi Dapur Sehat Atasi Stunting (Dashat) Nusantara. Rincian arsitektur dijelaskan pada sub-bab 6.6.
 
 ## 2.2 Fungsi Sistem [REVISI]
 
@@ -171,7 +171,7 @@ Secara garis besar, sistem menyediakan fungsi-fungsi berikut:
 2.  Sistem membutuhkan koneksi internet aktif untuk seluruh fungsi utama (tidak mendukung mode offline penuh pada versi ini).
 3.  Perhitungan kandungan gizi bahan mengacu pada basis data TKPI/USDA (rata-rata per 100 gram), bukan hasil uji laboratorium. Kandungan gizi resep mengacu pada nilai per porsi dari dataset resep.
 4.  Rekomendasi resep bukan hasil kecerdasan buatan generatif; sistem hanya mengurutkan resep yang tersedia pada dataset. Variasi terbatas pada resep yang ada.
-5.  Sistem dikembangkan dengan basis data relasional (PostgreSQL atau MySQL).
+5.  Sistem dikembangkan dengan basis data relasional PostgreSQL (satu-satunya DBMS yang didukung).
 6.  ML #1 hanya mereplikasi kriteria yang telah tervalidasi; tidak menemukan pola risiko baru dan tidak boleh diklaim memprediksi risiko klinis. **[BARU]**
 7.  Data konsumsi nyata dan asupan mikronutrien belum dipastikan tersedia lengkap; fitur asupan bukan syarat wajib untuk ML #1 versi awal. Data sintetis (jika digunakan) hanya untuk eksperimen terpisah. **[BARU]**
 8.  Asupan di bawah acuan AKG tidak membuktikan defisiensi klinis. **[BARU]**
@@ -544,7 +544,7 @@ Konvensi ID non-fungsional: **SKPL-NF--nn** (SEC keamanan, PRF kinerja, REL kean
 
 1.  SKPL-NF-CMP-01 — Browser modern (Chrome, Firefox, Edge, Safari dua versi terakhir).
 2.  SKPL-NF-CMP-02 — Android 8.0 ke atas dan iOS 13 ke atas.
-3.  SKPL-NF-CMP-03 — Backend dan skema kompatibel dengan PostgreSQL maupun MySQL.
+3.  SKPL-NF-CMP-03 — Backend dan skema kompatibel dengan PostgreSQL (satu-satunya DBMS yang didukung).
 4.  SKPL-NF-CMP-04 — API REST/JSON untuk integrasi pihak ketiga pada pengembangan lanjutan.
 
 ## 4.6 Pemeliharaan (Maintainability)
@@ -596,7 +596,7 @@ Konvensi ID non-fungsional: **SKPL-NF--nn** (SEC keamanan, PRF kinerja, REL kean
 ## 5.3 Antarmuka Perangkat Lunak
 
 1.  Server: Linux (Ubuntu Server LTS) direkomendasikan.
-2.  DBMS: PostgreSQL atau MySQL sesuai BAB VI.5.
+2.  DBMS: PostgreSQL sesuai BAB VI.5 (satu-satunya DBMS yang didukung).
 3.  Backend: REST API JSON (mis. Node.js/Express atau setara) dengan middleware autentikasi.
 4.  Frontend web: aplikasi web responsif (mis. React/Vue atau setara).
 5.  Komponen ML (ML #1 dan ML #2) diintegrasikan pada lapisan logika bisnis; teknologi/algoritma model kandidat belum ditetapkan dan dipilih setelah data tersedia (KONF-18). Tidak ada teknologi baru yang diputuskan pada revisi ini.
@@ -1413,7 +1413,7 @@ flowchart LR
 
 ## 6.5 Entity Relationship Diagram (ERD) dan Kamus Data [REVISI]
 
-Basis data relasional (PostgreSQL atau MySQL). Entitas v1.0 dipertahankan (USER, ANAK, DATA_PERTUMBUHAN, KONSUMSI_HARIAN, BAHAN_MAKANAN, RESEP, RESEP_BAHAN, REKOMENDASI_LOG, AUDIT_LOG) dan disesuaikan. **Entitas tambahan dan alasannya:**
+Basis data relasional PostgreSQL. Entitas v1.0 dipertahankan (USER, ANAK, DATA_PERTUMBUHAN, KONSUMSI_HARIAN, BAHAN_MAKANAN, RESEP, RESEP_BAHAN, REKOMENDASI_LOG, AUDIT_LOG) dan disesuaikan. **Entitas tambahan dan alasannya:**
 
 | **Entitas** | **Status** | **Kebutuhan fungsional yang mendasari** |
 |---|---|---|
@@ -1898,7 +1898,7 @@ Arsitektur berlapis (layered) dipertahankan dari v1.0 dengan penyesuaian pada la
 1.  Client Layer: aplikasi web responsif dan mobile untuk Orang Tua, Kader, Admin.
 2.  API Gateway / Backend Service Layer: REST API untuk autentikasi (JWT), otorisasi (RBAC), validasi input, orkestrasi proses; modul Auth, Anak, Pertumbuhan, **Kondisi Harian**, Konsumsi, Rekomendasi, Dashboard, Admin.
 3.  Business Logic Layer: Rule-Based Nutrition Engine (Z-score aturan acuan dan analisis AKG), **komponen klasifikasi pemantauan ML #1** (dengan aturan acuan sebagai pembanding/baseline), dan **komponen Hybrid Recipe Ranking (ML #2)** (validasi data, filter syarat wajib, skor, ranking, baseline aturan). Penempatan deploy komponen ML (tertanam atau layanan terpisah) belum diputuskan (KONF-18).
-4.  Data Access & Storage Layer: ORM/query layer dan basis data relasional (PostgreSQL/MySQL) sesuai 6.5. Dataset ML (data sintetis, label ranking) dipisahkan dari data operasional (KONF-17).
+4.  Data Access & Storage Layer: ORM/query layer dan basis data relasional PostgreSQL sesuai 6.5. Dataset ML (data sintetis, label ranking) dipisahkan dari data operasional (KONF-17).
 
 ### 6.6.2 Diagram Lapisan Arsitektur (Tekstual)
 
@@ -1930,7 +1930,7 @@ Arsitektur berlapis (layered) dipertahankan dari v1.0 dengan penyesuaian pada la
 +----------------------------------------------------------------+
 | DATA ACCESS & STORAGE LAYER                                    |
 |  - Query/ORM Layer                                             |
-|  - Basis Data Relasional: PostgreSQL / MySQL                   |
+|  - Basis Data Relasional: PostgreSQL                           |
 |    (USER, ANAK, DATA_PERTUMBUHAN, KONDISI_HARIAN,              |
 |     KONSUMSI_HARIAN, BAHAN_MAKANAN, RESEP, RESEP_BAHAN,        |
 |     REKOMENDASI_LOG, AUDIT_LOG, [PANTANGAN_ANAK])             |
@@ -2080,7 +2080,7 @@ Kolom Hasil Aktual dan Status (Pass/Fail) diisi pada tahap eksekusi. ID UT-01 s.
 |---|---|---|
 | Struktur BAB I–VIII | Dipertahankan | Ditambah 3.3, 3.4, 4.7, dan Lampiran A–D. |
 | Aktor (Orang Tua, Kader, Admin) dan RBAC | Dipertahankan | Kewenangan tidak diubah; hak akses diperluas untuk kondisi harian. |
-| Arsitektur three-tier, REST/JSON, JWT, PostgreSQL/MySQL, Bcrypt | Dipertahankan | Tidak ada teknologi baru diputuskan. |
+| Arsitektur three-tier, REST/JSON, JWT, PostgreSQL, Bcrypt | Dipertahankan | Tidak ada teknologi baru diputuskan. |
 | F-01, F-02 | Dipertahankan | Tanpa perubahan. |
 | F-03 | Direvisi | Pantangan/alergi opsional. |
 | F-04, F-05 | Direvisi | Usia pada tanggal ukur, kategori pemantauan, ML #1. |

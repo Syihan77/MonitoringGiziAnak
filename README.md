@@ -25,7 +25,7 @@ build frontend sukses (`npm run build`). Layanan ML sudah terverifikasi lokal
 | Bahasa | PHP `^8.4.1` |
 | Framework | Laravel `^13.17` (`laravel/framework`) |
 | Auth API | Laravel Sanctum `^4.0` (token opaque, expiry 24 jam) |
-| Database | PostgreSQL 14+ (`pgsql`; kompatibel MySQL untuk skema inti) |
+| Database | PostgreSQL 14+ (`pgsql`; satu-satunya database yang didukung) |
 | Frontend | Blade + Vite `^8` (`laravel-vite-plugin ^3`), vanilla JS + CSS per halaman |
 | Layanan ML | Python 3.13 (diuji 3.13.18; 3.14.6 terverifikasi lokal), FastAPI, scikit-learn `1.9.1` |
 | Dev/test | PHPUnit `^12.5`, Laravel Pint, Faker, Tinker |
