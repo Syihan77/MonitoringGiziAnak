@@ -18,6 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 class KonsumsiController extends Controller
@@ -304,6 +305,11 @@ class KonsumsiController extends Controller
 
     private function anakOrFail(Request $request, string $anakId, string $ability): Anak
     {
+        Validator::make(
+            ['id' => $anakId],
+            ['id' => ['required', 'uuid']],
+        )->validate();
+
         $anak = Anak::with('user')->find($anakId);
 
         if ($anak === null) {
