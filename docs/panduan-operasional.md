@@ -293,8 +293,10 @@ php artisan ml:verify-basis   # harus 93 cocok / 0 selisih / exit 0
 php artisan ml:health         # exit 0 hanya bila service + ML1 + ML2 siap
 ```
 
-Di lingkungan baru boleh memakai `php artisan migrate:fresh --seed --force`
-sebagai pengganti dua langkah pertama, lalu lanjutkan ke `ml:verify-basis`.
+Di lingkungan baru, tetap gunakan `php artisan migrate --force` lalu
+`php artisan db:seed --force` pada provisioning awal. Jangan gunakan
+`migrate:fresh` di database produksi karena menghapus seluruh data.
+Lanjutkan ke `ml:verify-basis`.
 Jalankan `ml:health` setelah layanan Python hidup. Jangan melonggarkan gate
 `ml:verify-basis`.
 
