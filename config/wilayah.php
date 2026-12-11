@@ -14,9 +14,14 @@ return [
     'desa' => env('DESA_NAMA', null),
 
     'daftar' => [
-        // CONTOH AWAL — hapus/ganti dengan daftar resmi desa.
-        'Posyandu Melati',
-        'Posyandu Mawar',
+        'Posyandu Nusa Indah',
+        'Posyandu Bugenfil',
+        'Posyandu Dahlia',
+        'Posyandu Anggrek',
+        'Posyandu Matahari',
         'Posyandu Kecubung',
+        'Posyandu Melati',
+        'Posyandu Kenanga',
+        'Posyandu Mawar',
     ],
 ];
