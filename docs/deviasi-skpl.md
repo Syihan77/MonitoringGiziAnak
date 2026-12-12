@@ -51,8 +51,9 @@ Semua deviasi harus disetujui pemilik produk sebelum pilot.
   ahli gizi.
 - 14 resep dengan seluruh gizi NULL diturunkan ke `PERLU_VERIFIKASI` dengan
   catatan alasan karena empat makro tidak lengkap. Komposisi status setelah
-  aturan disetujui: 62 `DATA_LENGKAP` dan 31 `PERLU_VERIFIKASI`; tidak ada
-  resep `TERVERIFIKASI` dari seeder. `resep:muat-gizi-tkpi` menerapkan aturan
+  aturan disetujui: 62 `DATA_LENGKAP` dan 31 `PERLU_VERIFIKASI`.
+  `ResepVerifikasiSeeder` kemudian menandai semua resep `TERVERIFIKASI`
+  (verifikasi paksa keputusan proyek). `resep:muat-gizi-tkpi` menerapkan aturan
   yang sama secara idempoten pada database lama. Terlepas dari status dan mode
   demo, `filterWajib()` membuang resep tanpa empat makro dari kandidat, sehingga
   resep tersebut tidak dapat mengisi kekurangan hasil ML2 atau direkomendasikan.
@@ -132,5 +133,6 @@ Semua deviasi harus disetujui pemilik produk sebelum pilot.
   sementara dan perlu validasi ahli gizi.
 - Mode demo `DATA_LENGKAP` hanya untuk non-production. Flag
   `NUTRITION_DEMO_ALLOW_DATA_LENGKAP` diabaikan saat `APP_ENV=production`.
-- Dataset awal tidak berisi resep `TERVERIFIKASI`; verifikasi dilakukan lewat
-  endpoint admin setelah validasi ahli.
+- `DatabaseSeeder` menjalankan `ResepVerifikasiSeeder` sehingga semua resep
+  hasil seed berstatus `TERVERIFIKASI` (verifikasi paksa keputusan proyek).
+  Verifikasi manual per resep tetap tersedia lewat endpoint admin.

@@ -7,6 +7,7 @@ use App\Models\ResepBahan;
 use App\Support\BahanResolver;
 use Database\Seeders\BahanSeeder;
 use Database\Seeders\ResepSeeder;
+use Database\Seeders\ResepVerifikasiSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -290,5 +291,21 @@ class ResepSeederTest extends TestCase
             ->expectsOutputToContain('Baris CSV: 93 | cocok: 93 | selisih: 0')
             ->expectsOutputToContain('Selisih per zat:')
             ->assertSuccessful();
+    }
+
+    public function test_seeder_verifikasi_menandai_semua_resep_terverifikasi(): void
+    {
+        $this->seed(BahanSeeder::class);
+        $this->seed(ResepSeeder::class);
+        $this->seed(ResepVerifikasiSeeder::class);
+
+        $this->assertSame(93, Resep::where('status_verifikasi_data', Resep::VERIFIKASI_TERVERIFIKASI)->count());
+        $this->assertSame(0, Resep::where('status_verifikasi_data', '!=', Resep::VERIFIKASI_TERVERIFIKASI)->count());
+        $this->assertSame(0, Resep::whereNull('nama_pemverifikasi')->count());
+        $this->assertSame(0, Resep::whereNull('tanggal_verifikasi')->count());
+
+        $this->seed(ResepVerifikasiSeeder::class);
+
+        $this->assertSame(93, Resep::where('status_verifikasi_data', Resep::VERIFIKASI_TERVERIFIKASI)->count());
     }
 }

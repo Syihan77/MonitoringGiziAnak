@@ -22,11 +22,13 @@ npm ci && npm run build
 Urutan seeder: admin (`admin@gizi.local`, password admin dari `ADMIN_PASSWORD`
 di `.env` — wajib diisi sebelum seed), wilayah
 (`config/wilayah.php` → **ganti daftar dengan data resmi desa sebelum seed**),
-729 baris WHO, 1146 bahan TKPI, 93 resep (62 `DATA_LENGKAP`, 31
-`PERLU_VERIFIKASI`, 0 `TERVERIFIKASI`). `DATA_LENGKAP` mensyaratkan energi,
+729 baris WHO, 1146 bahan TKPI, 93 resep. `DATA_LENGKAP` mensyaratkan energi,
 karbohidrat, protein, dan lemak per porsi tidak NULL; 14 resep tanpa gizi
-diturunkan ke `PERLU_VERIFIKASI` dengan catatan alasan. Verifikasi resep
-dilakukan admin lewat API resmi, bukan lewat seeder.
+diturunkan ke `PERLU_VERIFIKASI` dengan catatan alasan. Setelah itu
+`ResepVerifikasiSeeder` menandai **semua** resep `TERVERIFIKASI` (nama/tanggal
+dapat diatur lewat `RESEP_PEMVERIFIKASI` dan `RESEP_TANGGAL_VERIFIKASI`), jadi
+production langsung punya kandidat rekomendasi. Verifikasi manual tetap bisa
+dilakukan admin lewat API resmi.
 
 ## 3. Variabel `.env` penting
 
@@ -59,9 +61,16 @@ Restore: `gunzip -c <file> | psql -U <user> -h 127.0.0.1 gizi_db`.
 
 ## 6. Verifikasi resep untuk production
 
-Seed awal tidak berisi resep `TERVERIFIKASI`, sehingga production tanpa demo
-akan menampilkan “Belum ada resep terverifikasi ...”. Minta ahli gizi
-memverifikasi beberapa resep melalui:
+Seed awal kini menjalankan `ResepVerifikasiSeeder`, sehingga semua resep
+berstatus `TERVERIFIKASI` dan production tanpa demo sudah memiliki kandidat.
+Untuk database lama yang belum menjalankan seeder tersebut:
+
+```sh
+php artisan db:seed --class=ResepVerifikasiSeeder --force
+```
+
+Bila perlu verifikasi ulang atau verifikasi manual per resep oleh ahli gizi,
+gunakan endpoint berikut:
 
 ```http
 PATCH /api/v1/admin/resep/{resepId}/status
@@ -219,7 +228,8 @@ Python terpisah dari Laravel.
 **(a) Perubahan proyek**
 
 - Gizi resep memakai estimasi dataset TKPI 2020: 93 resep, 62 `DATA_LENGKAP`,
-  31 `PERLU_VERIFIKASI`, 0 `TERVERIFIKASI`.
+  31 `PERLU_VERIFIKASI`; `ResepVerifikasiSeeder` menandai semuanya
+  `TERVERIFIKASI` (verifikasi paksa sesuai keputusan proyek).
 - `DATA_LENGKAP` mensyaratkan energi, karbohidrat, protein, dan lemak per porsi
   tidak NULL. Resep tanpa empat makro tidak pernah direkomendasikan.
 - Command baru: `resep:muat-gizi-tkpi`, `ml:verify-basis`, dan `ml:health`.
@@ -316,8 +326,10 @@ Jalankan `ml:health` setelah layanan Python hidup. Jangan melonggarkan gate
 
 **(g) Status data dan demo**
 
-- Semua nilai gizi resep adalah estimasi TKPI 2020, belum divalidasi ahli gizi.
-- Tidak ada resep `TERVERIFIKASI` dari seeder; verifikasi lewat endpoint admin.
+- Semua nilai gizi resep adalah estimasi TKPI 2020. Status `TERVERIFIKASI`
+  berasal dari `ResepVerifikasiSeeder` (verifikasi paksa keputusan proyek),
+  bukan validasi ahli gizi per resep.
+- Verifikasi ulang/manual per resep tetap tersedia lewat endpoint admin.
 - `NUTRITION_DEMO_ALLOW_DATA_LENGKAP=true` hanya untuk non-production dan
   diabaikan saat `APP_ENV=production`.
 - Resep tanpa empat makro dibuang oleh `filterWajib()`; resep tersebut tidak

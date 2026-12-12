@@ -115,13 +115,17 @@ Urutan seeder (`database/seeders/DatabaseSeeder.php`):
 4. `BahanSeeder` — 1146 bahan TKPI 2020 dari
    `database/seeders/data/TKPI_2020_komposisi_pangan.csv` (upsert per nama,
    aman di-seed ulang).
-5. `ResepSeeder` — 93 resep (62 `DATA_LENGKAP`, 31 `PERLU_VERIFIKASI`,
-   0 `TERVERIFIKASI`; takaran/satuan terdokumentasi). Sumber gizi:
+5. `ResepSeeder` — 93 resep (takaran/satuan terdokumentasi). Sumber gizi:
    `dataset_resep_gizi_terstandarisasi_berlabelusia_tkpi.csv` (33 lengkap,
    46 sebagian, 14 kosong semua; sel kosong menjadi NULL). `DATA_LENGKAP`
    mensyaratkan energi, karbohidrat, protein, dan lemak per porsi tidak NULL;
    14 resep tanpa gizi diturunkan ke `PERLU_VERIFIKASI` dengan catatan alasan.
-   Verifikasi ahli gizi dilakukan lewat endpoint admin, bukan di seeder.
+6. `ResepVerifikasiSeeder` — menandai **semua** resep `TERVERIFIKASI` agar
+   rekomendasi produksi langsung memiliki kandidat tanpa mode demo. Nama
+   pemverifikasi dan tanggal dapat diatur lewat `RESEP_PEMVERIFIKASI` dan
+   `RESEP_TANGGAL_VERIFIKASI` (default: `Tim Proyek NutriTumbuh` dan tanggal
+   seed). Jalankan seeder ini setelah `ResepSeeder`; `db:seed` sudah urut.
+   Verifikasi manual tetap tersedia lewat endpoint admin.
 
 Database yang sudah terisi dapat dimuat ulang tanpa mengubah bahan; status
 hanya diturunkan ke `PERLU_VERIFIKASI` bila empat makro belum lengkap:
@@ -314,8 +318,10 @@ tests/                       Feature/ + Unit/ (ZScoreServiceTest), js/
   ≥80 cukup, 70–80 kurang, <70 sangat_kurang (`config/nutrition.php`); rata
   bulanan di-cap 100%/zat.
 - **Rekomendasi hanya resep `TERVERIFIKASI`**; field biaya/anggaran sudah
-  dihapus. Mode demo non-production boleh memakai `DATA_LENGKAP` lewat
-  `NUTRITION_DEMO_ALLOW_DATA_LENGKAP=true`, tetapi ditolak di production.
+  dihapus. `DatabaseSeeder` menjalankan `ResepVerifikasiSeeder` sehingga semua
+  resep hasil seed berstatus `TERVERIFIKASI`. Mode demo non-production boleh
+  memakai `DATA_LENGKAP` lewat `NUTRITION_DEMO_ALLOW_DATA_LENGKAP=true`, tetapi
+  ditolak di production.
   `filterWajib()` selalu membuang resep tanpa energi/karbohidrat/protein/lemak
   (termasuk saat demo), sehingga resep itu tidak masuk kandidat, tidak mengisi
   kekurangan hasil ML2, dan tidak pernah direkomendasikan.
@@ -367,7 +373,7 @@ vendor/bin/pint --test                 # cek gaya kode (opsional)
 | Rate-limit saat testing manual | 120 req/menit/token; tunggu 1 menit |
 | `ml:health` → `koneksi_gagal` | Layanan ML belum jalan, venv belum aktif, atau `ML1_BASE_URL`/`ML2_BASE_URL` masih `:8000` → jalankan §2.5 di port 8001 lalu ulangi |
 | `ml:health` → ML1/ML2 `tidak siap` | Dependensi/model belum lengkap (mis. `pygrowup`, `scikit-learn`) → pasang `requirements.txt` di venv yang sama |
-| Rekomendasi kosong di production | Belum ada resep `TERVERIFIKASI` → verifikasi lewat endpoint admin; mode demo hanya untuk non-production |
+| Rekomendasi kosong di production | Cek `SELECT status_verifikasi_data, count(*) FROM reseps GROUP BY 1` → jalankan `php artisan db:seed --class=ResepVerifikasiSeeder --force`; ingat resep tanpa empat makro tetap dibuang `filterWajib()` |
 
 ## 7. Checklist serah terima pilot desa
 
@@ -375,9 +381,10 @@ vendor/bin/pint --test                 # cek gaya kode (opsional)
 2. Ganti password `admin@gizi.local`; buat akun kader per posyandu.
 3. Impor register via `POST /admin/impor-anak` + `POST /admin/impor-ukur` (CSV ≤1000
    baris; format di `docs/kontrak-api.md`); periksa `galat[]` per respons.
-4. Pastikan minimal **satu resep `TERVERIFIKASI`**. Seeder saat ini menghasilkan
-   62 `DATA_LENGKAP`, 31 `PERLU_VERIFIKASI`, dan **0 `TERVERIFIKASI`**; tanpa
-   verifikasi ahli, production tidak punya kandidat rekomendasi.
+4. Pastikan semua resep sudah `TERVERIFIKASI` (dijalankan otomatis oleh
+   `ResepVerifikasiSeeder` saat `db:seed`). Untuk database lama:
+   `php artisan db:seed --class=ResepVerifikasiSeeder --force`. Resep tanpa
+   empat makronutrisi tetap tidak akan muncul di rekomendasi.
 5. Tetapkan `APP_DEBUG=false`, `APP_TIMEZONE=Asia/Jakarta`, dan
    `NUTRITION_DEMO_ALLOW_DATA_LENGKAP=false`.
 6. Jika memakai ML: pasang layanan sesuai §2.5, jalankan `php artisan ml:health`
