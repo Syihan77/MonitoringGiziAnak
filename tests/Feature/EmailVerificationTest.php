@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Anak;
+use App\Models\PendingOnboarding;
 use App\Models\User;
+use Database\Seeders\WhoStandardsSeeder;
 use Database\Seeders\WilayahSeeder;
 use DateTimeInterface;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -120,6 +123,81 @@ class EmailVerificationTest extends TestCase
             ->assertJsonStructure(['data' => ['token', 'role', 'user_id']]);
 
         $this->assertDatabaseCount('personal_access_tokens', 1);
+    }
+
+    public function test_data_anak_dan_pertumbuhan_dibuat_setelah_verifikasi_email(): void
+    {
+        Notification::fake();
+        $this->seed(WhoStandardsSeeder::class);
+
+        $this->postJson('/api/v1/auth/register', $this->validPayload([
+            'anak' => [
+                'nama' => 'Budi',
+                'tanggal_lahir' => now()->subMonths(24)->toDateString(),
+                'jenis_kelamin' => 'L',
+                'alamat' => 'Jl. Melati No. 1',
+                'pantangan' => [['alergen' => 'kacang']],
+            ],
+            'pertumbuhan' => [
+                'berat_badan_kg' => 12.5,
+                'tinggi_badan_cm' => 85.2,
+                'tanggal_ukur' => now()->toDateString(),
+            ],
+        ]))->assertCreated();
+
+        $user = User::where('email', 'ratna@example.com')->firstOrFail();
+
+        $this->assertDatabaseHas('pending_onboardings', ['user_id' => $user->id]);
+        $this->assertDatabaseCount('anaks', 0);
+        $this->assertDatabaseCount('pertumbuhans', 0);
+
+        $this->get($this->signedVerificationUrl($user))
+            ->assertRedirect(route('verification.verified'));
+
+        $anak = Anak::where('user_id', $user->id)->firstOrFail();
+
+        $this->assertSame('Budi', $anak->nama);
+        $this->assertDatabaseHas('pertumbuhans', ['anak_id' => $anak->id]);
+        $this->assertDatabaseHas('pantangan_anaks', [
+            'anak_id' => $anak->id,
+            'alergen' => 'kacang',
+        ]);
+        $this->assertDatabaseMissing('pending_onboardings', ['user_id' => $user->id]);
+    }
+
+    public function test_login_mematerialisasi_onboarding_tertunda(): void
+    {
+        $this->seed(WhoStandardsSeeder::class);
+
+        $user = User::factory()->create([
+            'email' => 'ratna@example.com',
+            'password' => 'Rahasia123',
+        ]);
+
+        PendingOnboarding::create([
+            'user_id' => $user->id,
+            'anak' => [
+                'nama' => 'Budi',
+                'tanggal_lahir' => now()->subMonths(24)->toDateString(),
+                'jenis_kelamin' => 'L',
+            ],
+            'pertumbuhan' => [
+                'berat_badan_kg' => 12.5,
+                'tinggi_badan_cm' => 85.2,
+                'tanggal_ukur' => now()->toDateString(),
+            ],
+        ]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'ratna@example.com',
+            'password' => 'Rahasia123',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('anaks', ['user_id' => $user->id, 'nama' => 'Budi']);
+        $this->assertDatabaseHas('pertumbuhans', [
+            'anak_id' => Anak::where('user_id', $user->id)->value('id'),
+        ]);
+        $this->assertDatabaseMissing('pending_onboardings', ['user_id' => $user->id]);
     }
 
     public function test_tautan_kedaluwarsa_tidak_memverifikasi_email(): void

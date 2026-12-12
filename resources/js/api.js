@@ -106,6 +106,24 @@
     if (!pending || !pending.anak || !pending.email) return null;
     if (email && String(pending.email).toLowerCase() !== String(email).toLowerCase()) return null;
 
+    // Onboarding server sudah mungkin dimaterialisasi saat login. Cocokkan
+    // nama + tanggal lahir agar data lokal lama tidak membuat anak duplikat.
+    const daftar = await get('/anak');
+    const items = Array.isArray(daftar) ? daftar : (daftar && daftar.data) || [];
+    const normal = (value) => String(value || '').trim().toLowerCase();
+    const cocok = items.find((item) => (
+      normal(item.nama) === normal(pending.anak.nama)
+      && String(item.tanggal_lahir || '').slice(0, 10)
+        === String(pending.anak.tanggal_lahir || '').slice(0, 10)
+    ));
+    if (cocok) {
+      sessionStorage.setItem('lastAnakId', cocok.anak_id);
+      localStorage.removeItem('pendingOnboarding');
+      ['ortuDataStep1', 'anakDataStep2', 'pertumbuhanDataStep3', 'registrationComplete']
+        .forEach((k) => sessionStorage.removeItem(k));
+      return { anak_id: cocok.anak_id };
+    }
+
     // Simpan anak_id setelah anak dibuat agar retry tidak membuat anak ganda.
     let anakId = pending.anak_id;
     if (!anakId) {

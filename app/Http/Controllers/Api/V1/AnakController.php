@@ -9,6 +9,7 @@ use App\Models\Anak;
 use App\Models\PantanganAnak;
 use App\Models\Pertumbuhan;
 use App\Models\User;
+use App\Services\AnakService;
 use App\Services\ZScoreService;
 use App\Support\ApiResponse;
 use App\Support\AuditLogger;
@@ -21,6 +22,8 @@ use Illuminate\Support\Facades\Validator;
 
 class AnakController extends Controller
 {
+    public function __construct(private readonly AnakService $anakService) {}
+
     /**
      * SKPL §5.4.4: daftar anak milik sendiri; kader mendapat anak sewilayah.
      * SKPL §5.4.1: dukung ?page & ?limit (default 20, maks 100).
@@ -85,7 +88,7 @@ class AnakController extends Controller
                 'user_id' => $request->user()->id,
             ]);
 
-            $this->simpanPantangan($created, $pantangan);
+            $this->anakService->simpanPantangan($created, $pantangan);
 
             AuditLogger::log($request->user(), 'anak_create', ['anak_id' => $created->id]);
 
@@ -118,7 +121,7 @@ class AnakController extends Controller
             $anak->update($data);
 
             if ($punyaPantangan) {
-                $this->simpanPantangan($anak, $pantangan);
+                $this->anakService->simpanPantangan($anak, $pantangan);
             }
 
             AuditLogger::log($request->user(), 'anak_update', ['anak_id' => $anak->id]);
@@ -156,39 +159,6 @@ class AnakController extends Controller
         Gate::authorize($ability, $anak);
 
         return $anak;
-    }
-
-    /**
-     * @param  list<array{bahan_id?: ?string, alergen?: ?string, jenis?: ?string}>  $pantangan
-     */
-    private function simpanPantangan(Anak $anak, array $pantangan): void
-    {
-        $anak->pantangan()->delete();
-        $unik = [];
-
-        foreach ($pantangan as $item) {
-            $bahanId = $item['bahan_id'] ?? null;
-            $alergen = trim((string) ($item['alergen'] ?? ''));
-            $alergen = $alergen === '' ? null : $alergen;
-
-            if ($bahanId === null && $alergen === null) {
-                continue;
-            }
-
-            $jenis = $item['jenis']
-                ?? ($bahanId !== null ? PantanganAnak::JENIS_PANTANGAN : PantanganAnak::JENIS_ALERGI);
-            $kunci = ($bahanId ?? '').'|'.($alergen ?? '').'|'.$jenis;
-            if (isset($unik[$kunci])) {
-                continue;
-            }
-
-            $unik[$kunci] = true;
-            $anak->pantangan()->create([
-                'bahan_id' => $bahanId,
-                'alergen' => $alergen,
-                'jenis' => $jenis,
-            ]);
-        }
     }
 
     /**

@@ -255,8 +255,16 @@
           },
         };
 
-        const keHalamanVerifikasi = () => {
-          localStorage.setItem('pendingOnboarding', JSON.stringify(pendingOnboarding));
+        const keHalamanVerifikasi = ({ simpanPending = false } = {}) => {
+          if (simpanPending) {
+            // Akun lama/belum terverifikasi mungkin belum punya pending di
+            // server; simpan lokal sebagai fallback setelah login.
+            localStorage.setItem('pendingOnboarding', JSON.stringify(pendingOnboarding));
+          } else {
+            // Registrasi baru sudah menyimpan data di server; hapus sisa
+            // lokal agar tidak membuat anak ganda saat flush fallback.
+            localStorage.removeItem('pendingOnboarding');
+          }
           localStorage.setItem('regEmail', email);
           sessionStorage.removeItem('regAkun');
           window.location.href = '/verifikasi-email';
@@ -264,7 +272,9 @@
 
         try {
           try {
-            // 1. Registrasi akun. Email verifikasi dikirim oleh backend.
+            // 1. Registrasi akun beserta data anak/pertumbuhan. Backend
+            // menyimpan onboarding sementara yang dimaterialisasi setelah
+            // verifikasi email, sehingga aman dibuka dari perangkat lain.
             await window.NutriApi.register({
               nama: dataOrtu.namaLengkap,
               email,
@@ -273,6 +283,8 @@
               wilayah_posyandu: dataOrtu.wilayahPosyandu,
               no_telp: dataOrtu.noTelp || undefined,
               consent_approved: true,
+              anak: pendingOnboarding.anak,
+              pertumbuhan: pendingOnboarding.pertumbuhan,
             });
 
             keHalamanVerifikasi();
@@ -286,7 +298,7 @@
               await window.NutriApi.login(email, regAkun.password);
             } catch (loginErr) {
               if (loginErr && loginErr.error_code === 'EMAIL_NOT_VERIFIED') {
-                keHalamanVerifikasi();
+                keHalamanVerifikasi({ simpanPending: true });
                 return;
               }
               throw loginErr;

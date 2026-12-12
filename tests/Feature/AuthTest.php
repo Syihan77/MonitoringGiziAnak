@@ -44,6 +44,19 @@ class AuthTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['aksi' => 'register']);
     }
 
+    public function test_register_data_anak_tidak_lengkap_ditolak(): void
+    {
+        $res = $this->postJson('/api/v1/auth/register', $this->validPayload([
+            'anak' => ['nama' => 'Budi'],
+        ]));
+
+        $res->assertBadRequest()
+            ->assertJsonPath('error_code', 'VALIDATION_ERROR');
+
+        $this->assertDatabaseCount('users', 0);
+        $this->assertDatabaseCount('pending_onboardings', 0);
+    }
+
     // UT-01: consent false ditolak 400 CONSENT_REQUIRED.
     public function test_register_consent_false_ditolak(): void
     {

@@ -8,6 +8,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Models\User;
+use App\Services\OnboardingService;
 use App\Support\ApiResponse;
 use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,8 @@ use Throwable;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly OnboardingService $onboarding) {}
+
     /**
      * SKPL-F-01: registrasi akun orang tua / kader.
      */
@@ -35,7 +38,26 @@ class AuthController extends Controller
             );
         }
 
-        $user = User::create($request->validated());
+        $data = $request->validated();
+        $anak = $data['anak'] ?? null;
+        $pertumbuhan = $data['pertumbuhan'] ?? null;
+        unset($data['anak'], $data['pertumbuhan']);
+
+        $user = DB::transaction(function () use ($data, $anak, $pertumbuhan) {
+            $user = User::create($data);
+
+            // Simpan onboarding sementara di server. Materialisasi dilakukan
+            // setelah email terverifikasi atau saat login berikutnya.
+            if ($user->isOrangTua() && is_array($anak) && $anak !== []) {
+                $this->onboarding->simpan(
+                    $user,
+                    $anak,
+                    is_array($pertumbuhan) ? $pertumbuhan : null,
+                );
+            }
+
+            return $user;
+        });
 
         // Kirim setelah akun tersimpan; kegagalan pengiriman tidak membatalkan akun.
         try {
@@ -79,6 +101,13 @@ class AuthController extends Controller
                 'Email Anda belum terverifikasi. Silakan periksa kotak masuk atau minta tautan verifikasi baru.',
                 403,
             );
+        }
+
+        // Retry materialisasi onboarding bila verifikasi sempat gagal.
+        try {
+            $this->onboarding->materialisasi($user);
+        } catch (Throwable $e) {
+            report($e);
         }
 
         $token = $user->createToken('api', ['*'], now()->addHours(24));

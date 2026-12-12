@@ -8,15 +8,15 @@ use App\Models\Anak;
 use App\Models\Pertumbuhan;
 use App\Models\WhoStandard;
 use App\Services\MlClient;
+use App\Services\PertumbuhanService;
 use App\Services\ZScoreService;
 use App\Support\ApiResponse;
-use App\Support\AuditLogger;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Validator;
+use InvalidArgumentException;
 use Throwable;
 
 class PertumbuhanController extends Controller
@@ -27,89 +27,47 @@ class PertumbuhanController extends Controller
     public function store(
         StorePertumbuhanRequest $request,
         string $anakId,
-        ZScoreService $zscore,
         MlClient $ml,
+        PertumbuhanService $pertumbuhan,
     ): JsonResponse {
         $anak = $this->anakOrFail($request, $anakId, 'ukur');
         $data = $request->validated();
 
-        $umur = ZScoreService::umurBulanPenuh(
-            $anak->tanggal_lahir->toDateString(),
-            $data['tanggal_ukur'],
-        );
-
-        if ($umur > 60) {
+        try {
+            $catat = $pertumbuhan->catat($anak, $data, $request->user());
+        } catch (InvalidArgumentException $e) {
             throw new HttpResponseException(ApiResponse::error(
                 'USIA_DI_LUAR_RENTANG',
-                'Umur anak saat pengukuran di luar rentang 0-60 bulan.',
+                $e->getMessage(),
                 400,
             ));
         }
-
-        $hasil = $zscore->hitung(
-            $anak,
-            (float) $data['berat_badan_kg'],
-            (float) $data['tinggi_badan_cm'],
-            $data['tanggal_ukur'],
-            $data['posisi_ukur'] ?? null,
-        );
 
         $ml1 = $this->ml1Untuk(
             $anak,
             (float) $data['berat_badan_kg'],
             (float) $data['tinggi_badan_cm'],
-            $hasil['umur_bulan'],
+            (int) $catat->umur_bulan,
             $ml,
         );
 
-        $catat = DB::transaction(function () use ($request, $anak, $data, $hasil) {
-            $created = Pertumbuhan::create([
-                'anak_id' => $anak->id,
-                'tanggal_ukur' => $data['tanggal_ukur'],
-                'umur_bulan' => $hasil['umur_bulan'],
-                'berat_kg' => $data['berat_badan_kg'],
-                'tinggi_cm' => $data['tinggi_badan_cm'],
-                'tinggi_koreksi_cm' => $hasil['tinggi_koreksi_cm'],
-                'posisi_ukur' => $data['posisi_ukur'] ?? null,
-                'z_bb_u' => $hasil['z_bb_u'],
-                'z_tb_u' => $hasil['z_tb_u'],
-                'z_bb_tb' => $hasil['z_bb_tb'],
-                'status_bb_u' => $hasil['status_bb_u'],
-                'status_tb_u' => $hasil['status_tb_u'],
-                'status_bb_tb' => $hasil['status_bb_tb'],
-                'usia_bulan_saat_ukur' => $hasil['umur_bulan'],
-                'kategori_pemantauan' => $hasil['kategori_pemantauan'],
-                'metode_klasifikasi' => $hasil['metode_klasifikasi'],
-                'versi_aturan' => $hasil['versi_aturan'],
-                'status_validitas_pengukuran' => Pertumbuhan::VALID,
-                'alasan_pengecualian' => null,
-                'dicatat_oleh' => $request->user()->id,
-            ]);
-
-            AuditLogger::log($request->user(), 'pertumbuhan_create', [
-                'anak_id' => $anak->id, 'pertumbuhan_id' => $created->id,
-            ]);
-
-            return $created;
-        });
-
         return ApiResponse::success([
             'pertumbuhan_id' => $catat->id,
-            'usia_bulan_saat_ukur' => $hasil['umur_bulan'],
-            'umur_bulan' => $hasil['umur_bulan'],
-            'zscore_bb_u' => $hasil['z_bb_u'],
-            'zscore_tb_u' => $hasil['z_tb_u'],
-            'zscore_bb_tb' => $hasil['z_bb_tb'],
-            'kategori_pemantauan' => $hasil['kategori_pemantauan'],
-            'metode_klasifikasi' => $hasil['metode_klasifikasi'],
-            'versi_aturan' => $hasil['versi_aturan'],
+            'usia_bulan_saat_ukur' => (int) $catat->umur_bulan,
+            'umur_bulan' => (int) $catat->umur_bulan,
+            'zscore_bb_u' => $catat->z_bb_u === null ? null : (float) $catat->z_bb_u,
+            'zscore_tb_u' => $catat->z_tb_u === null ? null : (float) $catat->z_tb_u,
+            'zscore_bb_tb' => $catat->z_bb_tb === null ? null : (float) $catat->z_bb_tb,
+            'kategori_pemantauan' => $catat->kategoriEfektif(),
+            'metode_klasifikasi' => $catat->metodeKlasifikasiEfektif(),
+            'versi_aturan' => $catat->versiAturanEfektif(),
             'ml1' => $ml1,
-            'status_validitas_pengukuran' => Pertumbuhan::VALID,
-            'pesan' => $hasil['pesan'],
+            'status_validitas_pengukuran' => $catat->statusValiditasEfektif(),
+            'pesan' => $catat->pesanEfektif(),
             'status_rincian' => [
-                'bb_u' => $hasil['status_bb_u'],
-                'tb_u' => $hasil['status_tb_u'],
-                'bb_tb' => $hasil['status_bb_tb'],
+                'bb_u' => $catat->status_bb_u,
+                'tb_u' => $catat->status_tb_u,
+                'bb_tb' => $catat->status_bb_tb,
             ],
         ], 'Data pertumbuhan tersimpan', 201);
     }
