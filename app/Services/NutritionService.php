@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Anak;
 use App\Models\KondisiHarian;
 use App\Models\Konsumsi;
+use App\Support\BahanResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
@@ -132,8 +133,11 @@ class NutritionService
     /**
      * Total zat gizi dari bahan yang datanya tersedia.
      *
-     * Zat yang hanya dimiliki sebagian bahan tetap dijumlahkan, tetapi ditandai
-     * tidak lengkap. Zat yang tidak dimiliki satu bahan pun tetap NULL.
+     * Zat yang hanya dimiliki sebagian bahan non-placeholder tetap dijumlahkan,
+     * tetapi ditandai tidak lengkap. Nilai NULL tidak pernah dihitung sebagai
+     * nol. Bahan placeholder ("Dataset resep berlabel") hanya menyumbang nilai
+     * yang benar-benar tersedia dan tidak menandai zat sebagai tidak lengkap.
+     * Zat yang tidak dimiliki satu bahan pun tetap NULL.
      *
      * @param  Collection<int, Konsumsi>  $items
      * @param  array<string, bool>|null  $tidakLengkap
@@ -150,13 +154,17 @@ class NutritionService
                 continue;
             }
 
+            $bahan = $row->bahan;
+            $placeholder = $bahan !== null && BahanResolver::placeholder($bahan);
             $faktor = ((float) $row->porsi_gram) / 100.0;
 
             foreach (array_keys(self::ZAT_GIZI) as $kolom) {
-                $nilai = $row->bahan?->{$kolom};
+                $nilai = $bahan?->{$kolom};
 
                 if ($nilai === null) {
-                    $tidakLengkap[$kolom] = true;
+                    if (! $placeholder) {
+                        $tidakLengkap[$kolom] = true;
+                    }
 
                     continue;
                 }
@@ -196,8 +204,10 @@ class NutritionService
     /**
      * Agregat bulanan: rata-rata %AKG harian antar hari tercatat.
      * Konsumsi INVALID (mis. anak sakit) tidak dihitung sebagai hari tercatat.
+     * Kelengkapan dievaluasi per zat gizi; status bulanan mengikuti rata-rata
+     * yang benar-benar dapat dihitung, bukan otomatis DATA_TIDAK_LENGKAP.
      *
-     * @return array{bulan: string, hari_tercatat: int, hari_dikecualikan: int, rata_persen_akg: float|null, status: string, zat_terendah: string|null, rata_per_zat: array<string, float|null>}
+     * @return array{bulan: string, hari_tercatat: int, hari_dikecualikan: int, rata_persen_akg: float|null, status: string, zat_terendah: string|null, rata_per_zat: array<string, float|null>, status_per_zat: array<string, string>}
      */
     public function agregatBulanan(Anak $anak, string $bulan): array
     {
@@ -249,19 +259,20 @@ class NutritionService
         }
 
         $perHari = [];
-        $adaZatTidakLengkap = false;
+        $kelengkapanHari = [];
         foreach ($rows as $tanggal => $items) {
             $umur = ZScoreService::umurBulanPenuh($anak->tanggal_lahir->toDateString(), $tanggal);
             $akg = config('nutrition.akg.'.self::kelompokUmur($umur));
 
             $tidakLengkap = [];
             $total = $this->totalZatGizi($items, $tidakLengkap);
-            $adaZatTidakLengkap = $adaZatTidakLengkap || in_array(true, $tidakLengkap, true);
 
             $persen = [];
+            $kelengkapan = [];
             foreach (self::ZAT_GIZI as $kolom => $nama) {
                 if ($total[$kolom] === null) {
                     $persen[$nama] = null;
+                    $kelengkapan[$nama] = 'tidak_tersedia';
 
                     continue;
                 }
@@ -270,11 +281,15 @@ class NutritionService
                 // Cap 100%: semantik pemenuhan — kelebihan satu zat tidak boleh
                 // menyeret rata-rata (mis. seng 5000% -> rata 2315%).
                 $persen[$nama] = $target > 0 ? min($total[$kolom] / $target * 100.0, 100.0) : 0.0;
+                $kelengkapan[$nama] = ($tidakLengkap[$kolom] ?? false) ? 'data_tidak_lengkap' : 'lengkap';
             }
+
             $perHari[] = $persen;
+            $kelengkapanHari[] = $kelengkapan;
         }
 
         $rataPerZat = [];
+        $statusPerZat = [];
         foreach (array_values(self::ZAT_GIZI) as $nama) {
             $tersedia = collect($perHari)
                 ->pluck($nama)
@@ -283,13 +298,19 @@ class NutritionService
             $rataPerZat[$nama] = $tersedia->isEmpty()
                 ? null
                 : round((float) $tersedia->avg(), 1);
+
+            $statusHarian = collect($kelengkapanHari)->pluck($nama);
+            if ($statusHarian->every(fn ($status) => $status === 'lengkap')) {
+                $statusPerZat[$nama] = 'lengkap';
+            } elseif ($statusHarian->every(fn ($status) => $status === 'tidak_tersedia')) {
+                $statusPerZat[$nama] = 'tidak_tersedia';
+            } else {
+                $statusPerZat[$nama] = 'data_tidak_lengkap';
+            }
         }
 
         $rataTersedia = collect($rataPerZat)->filter(fn ($nilai) => $nilai !== null);
         $rata = $rataTersedia->isEmpty() ? null : round((float) $rataTersedia->avg(), 1);
-        $dataLengkap = ! $adaZatTidakLengkap && collect($perHari)->every(
-            fn (array $hari) => collect($hari)->every(fn ($nilai) => $nilai !== null)
-        );
         $tanpaEnergi = collect($rataPerZat)
             ->except('energi')
             ->filter(fn ($nilai) => $nilai !== null);
@@ -302,13 +323,12 @@ class NutritionService
             'rata_persen_akg' => $rata,
             'status' => $rata === null
                 ? 'tidak_tersedia'
-                : (! $dataLengkap
-                    ? self::STATUS_DATA_TIDAK_LENGKAP
-                    : ($rata >= (float) config('nutrition.cutoff_cukup', 80.0)
-                        ? 'TERPENUHI'
-                        : ($rata >= (float) config('nutrition.cutoff_kurang', 70.0) ? 'KURANG TERPENUHI' : 'TIDAK TERPENUHI'))),
+                : ($rata >= (float) config('nutrition.cutoff_cukup', 80.0)
+                    ? 'TERPENUHI'
+                    : ($rata >= (float) config('nutrition.cutoff_kurang', 70.0) ? 'KURANG TERPENUHI' : 'TIDAK TERPENUHI')),
             'zat_terendah' => $zatTerendah,
             'rata_per_zat' => $rataPerZat,
+            'status_per_zat' => $statusPerZat,
         ];
     }
 

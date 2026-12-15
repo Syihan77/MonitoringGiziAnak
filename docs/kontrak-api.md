@@ -80,23 +80,27 @@ untuk endpoint daftar; timestamp ISO-8601 UTC (`config/app.php` timezone UTC).
   rekomendasi_tersedia, analisis_status}`.
   Zat: `energi (info), protein, lemak, karbohidrat, zat_besi, seng`.
   Status: `≥80 cukup, 70–80 kurang, <70 sangat_kurang` (`config/nutrition.php`).
-  Jika sebagian bahan memiliki zat NULL, `total` dan `persentase_akg` dihitung
-  dari bahan yang datanya tersedia dan `status: data_tidak_lengkap`. Jika tidak
-  satu pun bahan memiliki nilai zat tersebut, `total` dan `persentase_akg`
-  menjadi `null` serta `status: tidak_tersedia`; nilai NULL tidak dihitung 0.
+  Jika sebagian bahan non-placeholder memiliki zat NULL, `total` dan
+  `persentase_akg` dihitung dari bahan yang datanya tersedia dan hanya zat
+  tersebut yang berstatus `data_tidak_lengkap`; zat lain tetap dinilai normal.
+  Bahan placeholder (`sumber_rujukan` berawalan `Dataset resep berlabel`) hanya
+  menyumbang nilai yang tersedia dan tidak menandai zat sebagai tidak lengkap.
+  Jika tidak satu pun bahan memiliki nilai zat tersebut, `total` dan
+  `persentase_akg` menjadi `null` serta `status: tidak_tersedia`; nilai NULL
+  tidak dihitung 0.
   Tanpa data → `ringkasan: [], analisis_status: tidak_dapat_dianalisis`.
   AKG (Permenkes 28/2019, tanpa beda L/P): 1–3th E1350/P20/L45/KH215/Fe7/Zn3;
   4–6th E1400/P25/L50/KH220/Fe10/Zn5 (+ kelompok 0–5/6–11 bln).
 - `GET /anak/{id}/gizi-bulanan?bulan=YYYY-MM` → 200 `{bulan, hari_tercatat,
   rata_persen_akg, status (TERPENUHI|KURANG TERPENUHI|TIDAK TERPENUHI|
-  DATA_TIDAK_LENGKAP|belum_tercatat|tidak_tersedia), zat_terendah,
-  rata_per_zat}` untuk panel Status Pemenuhan Gizi. Rata dihitung dari %
+  belum_tercatat|tidak_tersedia), zat_terendah, rata_per_zat,
+  status_per_zat}` untuk panel Status Pemenuhan Gizi. Rata dihitung dari %
   harian yang di-cap 100%/zat (kelebihan ekstrem tak menyeret mean). Zat
   harian NULL tidak dianggap 0; `rata_per_zat` zat tersebut `null` dan tidak
-  ikut rata-rata. Bila ada zat yang tidak tersedia pada hari mana pun dalam
-  bulan itu, status menjadi `DATA_TIDAK_LENGKAP` meskipun rata-rata zat
-  tersedia mencapai 80%; status `TERPENUHI` hanya dipakai bila semua zat
-  lengkap pada semua hari tercatat. Jika semua zat tidak tersedia,
+  ikut rata-rata. Kelengkapan dievaluasi per zat (`status_per_zat`: `lengkap`,
+  `data_tidak_lengkap`, atau `tidak_tersedia`); status bulanan mengikuti
+  rata-rata zat yang tersedia dan tidak otomatis menjadi `DATA_TIDAK_LENGKAP`
+  karena satu hari/zat tidak lengkap. Jika semua zat tidak tersedia,
   `rata_persen_akg=null` dan status `tidak_tersedia`.
 
 ### Rekomendasi & resep (SKPL-F-08/F-09, minta menu = pemilik; detail resep = semua peran login)

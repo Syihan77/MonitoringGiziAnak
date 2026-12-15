@@ -125,3 +125,72 @@ export function formatPersentaseAkg(persentase, status) {
 
     return status ? `${persentase}% (${status})` : `${persentase}%`;
 }
+
+const NAMA_ZAT_GIZI = {
+    energi: 'Energi',
+    protein: 'Protein',
+    lemak: 'Lemak',
+    karbohidrat: 'Karbohidrat',
+    zat_besi: 'Zat besi',
+    seng: 'Seng',
+};
+
+function escapeHtml(teks) {
+    return String(teks)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+export function namaZatGizi(zat) {
+    const kunci = String(zat ?? '').trim().toLowerCase();
+    if (kunci === '') {
+        return '';
+    }
+
+    return NAMA_ZAT_GIZI[kunci]
+        || kunci.replace(/_/g, ' ').replace(/\b\w/g, (huruf) => huruf.toUpperCase());
+}
+
+export function ringkasanKelengkapanZat(statusPerZat) {
+    const parsial = [];
+    const tidakTersedia = [];
+
+    if (!statusPerZat || typeof statusPerZat !== 'object' || Array.isArray(statusPerZat)) {
+        return { parsial, tidakTersedia };
+    }
+
+    for (const [zat, status] of Object.entries(statusPerZat)) {
+        const kunciStatus = String(status ?? '').trim().toLowerCase();
+        const nama = namaZatGizi(zat);
+
+        if (nama === '') {
+            continue;
+        }
+
+        if (kunciStatus === 'data_tidak_lengkap') {
+            parsial.push(nama);
+        } else if (kunciStatus === 'tidak_tersedia') {
+            tidakTersedia.push(nama);
+        }
+    }
+
+    return { parsial, tidakTersedia };
+}
+
+export function renderCatatanKelengkapanZat(statusPerZat) {
+    const { parsial, tidakTersedia } = ringkasanKelengkapanZat(statusPerZat);
+    const bagian = [];
+
+    if (parsial.length > 0) {
+        bagian.push(`<div class="month-note partial">Sebagian data gizi belum lengkap untuk: <strong>${parsial.map(escapeHtml).join(', ')}</strong>.</div>`);
+    }
+
+    if (tidakTersedia.length > 0) {
+        bagian.push(`<div class="month-note unavailable">Data gizi tidak tersedia untuk: <strong>${tidakTersedia.map(escapeHtml).join(', ')}</strong>.</div>`);
+    }
+
+    return bagian.join('');
+}

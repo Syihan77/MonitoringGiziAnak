@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Anak;
 use App\Models\BahanMakanan;
+use App\Models\Resep;
 use App\Models\User;
 use App\Services\NutritionService;
 use App\Support\BahanResolver;
@@ -266,10 +267,12 @@ class KonsumsiTest extends TestCase
         $this->assertEqualsWithDelta(100.0, (float) $res->json('data.rata_per_zat.seng'), 0.01);
         $this->assertLessThanOrEqual(100.0, (float) $res->json('data.rata_persen_akg'));
         // Tanpa cap, rata akan meledak (>1000%). Zat lain NULL = tidak tersedia,
-        // sehingga tidak ikut dirata-rata sebagai nol, dan status bulanan tidak
-        // boleh diklaim TERPENUHI penuh.
+        // sehingga tidak ikut dirata-rata sebagai nol. Status bulanan mengikuti
+        // rata-rata yang tersedia, sedangkan kelengkapan per zat tetap terpisah.
         $this->assertNull($res->json('data.rata_per_zat.energi'));
-        $this->assertSame('DATA_TIDAK_LENGKAP', $res->json('data.status'));
+        $this->assertSame('lengkap', $res->json('data.status_per_zat.seng'));
+        $this->assertSame('tidak_tersedia', $res->json('data.status_per_zat.protein'));
+        $this->assertSame('TERPENUHI', $res->json('data.status'));
     }
 
     public function test_analisis_zat_null_tidak_dianggap_nol(): void
@@ -339,10 +342,12 @@ class KonsumsiTest extends TestCase
         $this->assertNull($res->json('data.rata_per_zat.seng'));
         $this->assertNotNull($res->json('data.rata_per_zat.protein'));
         $this->assertNotNull($res->json('data.rata_persen_akg'));
-        $this->assertSame('DATA_TIDAK_LENGKAP', $res->json('data.status'));
+        $this->assertSame('tidak_tersedia', $res->json('data.status_per_zat.seng'));
+        $this->assertSame('lengkap', $res->json('data.status_per_zat.protein'));
+        $this->assertSame('TIDAK TERPENUHI', $res->json('data.status'));
     }
 
-    public function test_agregat_bulanan_zat_null_di_salah_satu_hari_menandai_tidak_lengkap(): void
+    public function test_agregat_bulanan_zat_null_satu_hari_tidak_membuat_bulan_tidak_lengkap(): void
     {
         $ortu = User::factory()->create();
         $anak = $this->anak24($ortu);
@@ -371,7 +376,11 @@ class KonsumsiTest extends TestCase
         $res = $this->getJson("/api/v1/anak/{$anak->id}/gizi-bulanan?bulan=2026-04", $h)->assertOk();
 
         $this->assertNotNull($res->json('data.rata_per_zat.seng'));
-        $this->assertSame('DATA_TIDAK_LENGKAP', $res->json('data.status'));
+        $this->assertEqualsWithDelta(33.3, (float) $res->json('data.rata_per_zat.seng'), 0.1);
+        $this->assertNotSame('DATA_TIDAK_LENGKAP', $res->json('data.status'));
+        $this->assertSame('TIDAK TERPENUHI', $res->json('data.status'));
+        $this->assertSame('data_tidak_lengkap', $res->json('data.status_per_zat.seng'));
+        $this->assertSame('lengkap', $res->json('data.status_per_zat.protein'));
     }
 
     public function test_agregat_bulanan_data_lengkap_bisa_terpenuhi(): void
@@ -444,9 +453,12 @@ class KonsumsiTest extends TestCase
             ->assertJsonPath('data.jumlah_konsumsi_dianalisis', 2);
 
         $proteinSebelum = collect($sebelum->json('data.ringkasan'))->firstWhere('zat_gizi', 'protein');
-        $this->assertSame('data_tidak_lengkap', $proteinSebelum['status']);
-        $this->assertNotNull($proteinSebelum['total']);
-        $this->assertNotNull($proteinSebelum['persentase_akg']);
+        $this->assertSame('sangat_kurang', $proteinSebelum['status']);
+        $this->assertEqualsWithDelta(10.0, (float) $proteinSebelum['total'], 0.01);
+        $this->assertEqualsWithDelta(50.0, (float) $proteinSebelum['persentase_akg'], 0.01);
+        foreach ($sebelum->json('data.ringkasan') as $zat) {
+            $this->assertNotSame('data_tidak_lengkap', $zat['status'], 'Placeholder tidak boleh menandai '.$zat['zat_gizi'].' tidak lengkap.');
+        }
 
         $this->artisan('bahan:backfill-gizi', ['--apply' => true])->assertSuccessful();
 
@@ -459,6 +471,138 @@ class KonsumsiTest extends TestCase
         foreach ($sesudah->json('data.ringkasan') as $zat) {
             $this->assertNotNull($zat['total'], $zat['zat_gizi']);
             $this->assertNotNull($zat['persentase_akg'], $zat['zat_gizi']);
+        }
+    }
+
+    public function test_bahan_placeholder_saja_tidak_menghasilkan_angka_nol(): void
+    {
+        $ortu = User::factory()->create();
+        $anak = $this->anak24($ortu);
+        $placeholder = BahanMakanan::create([
+            'nama_bahan' => 'Bumbu Placeholder Saja',
+            'kelompok_gizi' => 'Dataset',
+            'sumber_rujukan' => BahanResolver::LABEL_PLACEHOLDER,
+        ]);
+        $h = $this->as($ortu);
+        $this->kondisi($ortu, $anak, '2026-06-10');
+
+        $this->postJson("/api/v1/anak/{$anak->id}/konsumsi", [
+            'tanggal_konsumsi' => '2026-06-10',
+            'metode_input' => 'MANUAL',
+            'items' => [['bahan_id' => $placeholder->id, 'porsi_gram' => 100]],
+        ], $h)->assertCreated();
+
+        $harian = $this->getJson("/api/v1/anak/{$anak->id}/analisis-gizi?tanggal=2026-06-10", $h)->assertOk();
+        foreach ($harian->json('data.ringkasan') as $zat) {
+            $this->assertNull($zat['total'], $zat['zat_gizi']);
+            $this->assertNull($zat['persentase_akg'], $zat['zat_gizi']);
+            $this->assertSame('tidak_tersedia', $zat['status'], $zat['zat_gizi']);
+        }
+        $this->assertFalse($harian->json('data.rekomendasi_tersedia'));
+
+        $bulanan = $this->getJson("/api/v1/anak/{$anak->id}/gizi-bulanan?bulan=2026-06", $h)->assertOk();
+        $this->assertSame(1, $bulanan->json('data.hari_tercatat'));
+        $this->assertNull($bulanan->json('data.rata_persen_akg'));
+        $this->assertSame('tidak_tersedia', $bulanan->json('data.status'));
+        foreach ($bulanan->json('data.rata_per_zat') as $nama => $nilai) {
+            $this->assertNull($nilai, $nama);
+        }
+    }
+
+    public function test_zat_null_pada_bahan_non_placeholder_hanya_menandai_zat_tersebut(): void
+    {
+        $ortu = User::factory()->create();
+        $anak = $this->anak24($ortu);
+        $lengkap = $this->bahanProtein();
+        $zincNull = BahanMakanan::create([
+            'nama_bahan' => 'Bahan Non Placeholder Zinc Null',
+            'kelompok_gizi' => 'Uji',
+            'energi_per100g' => 150,
+            'karbohidrat_per100g' => 1,
+            'protein_per100g' => 10,
+            'lemak_per100g' => 11,
+            'zat_besi_per100g' => 2,
+            'zinc_per100g' => null,
+        ]);
+        $h = $this->as($ortu);
+        $this->kondisi($ortu, $anak, '2026-07-10');
+
+        $this->postJson("/api/v1/anak/{$anak->id}/konsumsi", [
+            'tanggal_konsumsi' => '2026-07-10',
+            'metode_input' => 'MANUAL',
+            'items' => [
+                ['bahan_id' => $lengkap->id, 'porsi_gram' => 100],
+                ['bahan_id' => $zincNull->id, 'porsi_gram' => 100],
+            ],
+        ], $h)->assertCreated();
+
+        $res = $this->getJson("/api/v1/anak/{$anak->id}/analisis-gizi?tanggal=2026-07-10", $h)->assertOk();
+        $zat = collect($res->json('data.ringkasan'))->keyBy('zat_gizi');
+
+        $this->assertEqualsWithDelta(1.0, (float) $zat['seng']['total'], 0.01);
+        $this->assertEqualsWithDelta(33.3, (float) $zat['seng']['persentase_akg'], 0.1);
+        $this->assertSame('data_tidak_lengkap', $zat['seng']['status']);
+        $this->assertEqualsWithDelta(20.0, (float) $zat['protein']['total'], 0.01);
+        $this->assertSame('cukup', $zat['protein']['status']);
+        $this->assertSame('sangat_kurang', $zat['energi']['status']);
+        $this->assertSame('sangat_kurang', $zat['lemak']['status']);
+        $this->assertSame('sangat_kurang', $zat['karbohidrat']['status']);
+    }
+
+    public function test_konsumsi_resep_campuran_placeholder_menghitung_zat_tersedia(): void
+    {
+        $ortu = User::factory()->create();
+        $anak = $this->anak24($ortu);
+        $lengkap = $this->bahanProtein();
+        $placeholder = BahanMakanan::create([
+            'nama_bahan' => 'Bumbu Resep Placeholder',
+            'kelompok_gizi' => 'Dataset',
+            'sumber_rujukan' => BahanResolver::LABEL_PLACEHOLDER,
+        ]);
+        $resep = Resep::create([
+            'nama_resep' => 'Resep Uji Placeholder',
+            'cara_memasak' => 'Masak.',
+            'kategori_gizi' => 'Uji',
+            'jumlah_porsi_hasil' => 1,
+            'usia_min_bulan' => 6,
+            'status_verifikasi_data' => Resep::VERIFIKASI_TERVERIFIKASI,
+            'alergen' => [],
+        ]);
+        foreach ([$lengkap, $placeholder] as $bahan) {
+            $resep->bahans()->create([
+                'bahan_id' => $bahan->id,
+                'takaran_jumlah' => 100,
+                'takaran_satuan' => 'g',
+                'takaran_gram_ekuivalen' => 100,
+            ]);
+        }
+        $h = $this->as($ortu);
+        $this->kondisi($ortu, $anak, '2026-08-10');
+
+        $this->postJson("/api/v1/anak/{$anak->id}/konsumsi", [
+            'tanggal_konsumsi' => '2026-08-10',
+            'metode_input' => 'RESEP',
+            'resep_id' => $resep->id,
+            'jumlah_porsi_dikonsumsi' => 1,
+            'items' => [
+                ['bahan_id' => $lengkap->id],
+                ['bahan_id' => $placeholder->id],
+            ],
+        ], $h)->assertCreated();
+
+        $res = $this->getJson("/api/v1/anak/{$anak->id}/analisis-gizi?tanggal=2026-08-10", $h)
+            ->assertOk()
+            ->assertJsonPath('data.jumlah_konsumsi', 2)
+            ->assertJsonPath('data.jumlah_konsumsi_dianalisis', 2);
+        $zat = collect($res->json('data.ringkasan'))->keyBy('zat_gizi');
+
+        $this->assertEqualsWithDelta(10.0, (float) $zat['protein']['total'], 0.01);
+        $this->assertEqualsWithDelta(50.0, (float) $zat['protein']['persentase_akg'], 0.01);
+        $this->assertSame('sangat_kurang', $zat['protein']['status']);
+        $this->assertEqualsWithDelta(1.0, (float) $zat['seng']['total'], 0.01);
+        foreach ($res->json('data.ringkasan') as $item) {
+            $this->assertNotNull($item['total'], $item['zat_gizi']);
+            $this->assertNotSame('data_tidak_lengkap', $item['status'], $item['zat_gizi']);
         }
     }
 

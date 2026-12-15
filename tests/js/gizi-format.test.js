@@ -6,6 +6,8 @@ import {
     formatPersentaseAkg,
     labelStatusGizi,
     PESAN_TANPA_CATATAN,
+    renderCatatanKelengkapanZat,
+    ringkasanKelengkapanZat,
     tanggalLokal,
     tidakAdaCatatanMakan,
 } from '../../resources/js/gizi-format.js';
@@ -110,4 +112,63 @@ test('catatan kosong hanya ditentukan jumlah konsumsi, bukan status zat', () => 
     assert.equal(tidakAdaCatatanMakan([]), true);
     assert.equal(tidakAdaCatatanMakan([{ status: 'tidak_tersedia' }]), false);
     assert.equal(tidakAdaCatatanMakan([{ status: 'cukup' }]), false);
+});
+
+test('kelengkapan zat lengkap tidak menampilkan catatan tambahan', () => {
+    const status = {
+        energi: 'lengkap',
+        protein: 'lengkap',
+        lemak: 'lengkap',
+        karbohidrat: 'lengkap',
+        zat_besi: 'lengkap',
+        seng: 'lengkap',
+    };
+
+    assert.deepEqual(ringkasanKelengkapanZat(status), { parsial: [], tidakTersedia: [] });
+    assert.equal(renderCatatanKelengkapanZat(status), '');
+});
+
+test('kelengkapan zat parsial menampilkan zat yang datanya belum lengkap', () => {
+    const status = { protein: 'lengkap', seng: 'data_tidak_lengkap' };
+    const ringkasan = ringkasanKelengkapanZat(status);
+    const html = renderCatatanKelengkapanZat(status);
+
+    assert.deepEqual(ringkasan.parsial, ['Seng']);
+    assert.deepEqual(ringkasan.tidakTersedia, []);
+    assert.match(html, /month-note partial/);
+    assert.match(html, /Sebagian data gizi belum lengkap/);
+    assert.match(html, /Seng/);
+});
+
+test('kelengkapan zat tidak tersedia menampilkan zat yang tidak memiliki data', () => {
+    const status = { energi: 'lengkap', zat_besi: 'tidak_tersedia' };
+    const ringkasan = ringkasanKelengkapanZat(status);
+    const html = renderCatatanKelengkapanZat(status);
+
+    assert.deepEqual(ringkasan.parsial, []);
+    assert.deepEqual(ringkasan.tidakTersedia, ['Zat besi']);
+    assert.match(html, /month-note unavailable/);
+    assert.match(html, /Data gizi tidak tersedia/);
+    assert.match(html, /Zat besi/);
+    assert.doesNotMatch(html, /0%/);
+});
+
+test('kelengkapan zat menangani status parsial dan tidak tersedia sekaligus', () => {
+    const html = renderCatatanKelengkapanZat({
+        energi: 'lengkap',
+        karbohidrat: 'data_tidak_lengkap',
+        seng: 'tidak_tersedia',
+    });
+
+    assert.match(html, /month-note partial/);
+    assert.match(html, /Karbohidrat/);
+    assert.match(html, /month-note unavailable/);
+    assert.match(html, /Seng/);
+});
+
+test('status_per_zat kosong atau tidak tersedia tidak menyebabkan error', () => {
+    for (const nilai of [undefined, null, {}, [], 'lengkap', 123]) {
+        assert.deepEqual(ringkasanKelengkapanZat(nilai), { parsial: [], tidakTersedia: [] });
+        assert.equal(renderCatatanKelengkapanZat(nilai), '');
+    }
 });

@@ -293,6 +293,9 @@ body {
 .month-name { font-size: 14px; font-weight: 700; color: #111827; margin-bottom: 2px; }
 .month-desc { overflow-wrap: anywhere; }
 .month-desc { font-size: 13px; color: #6b7280; line-height: 1.4; }
+.month-note { margin-top: 4px; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.month-note.partial { color: #92400e; }
+.month-note.unavailable { color: #6b7280; }
 .status-badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; flex-shrink: 0; }
 .status-badge.fulfilled { background: #E8F5E9; color: #006a38; }
 .status-badge.partial { background: #fef3c7; color: #92400e; }

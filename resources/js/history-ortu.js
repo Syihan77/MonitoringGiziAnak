@@ -7,7 +7,7 @@
  */
 
 import { renderPertumbuhan } from './grafik.js';
-import { daftarBulanAnalisis, formatPersentaseAkg, labelStatusGizi } from './gizi-format.js';
+import { daftarBulanAnalisis, formatPersentaseAkg, labelStatusGizi, renderCatatanKelengkapanZat } from './gizi-format.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
 
@@ -523,7 +523,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         : `${rata} rata-rata pemenuhan (${h.hari_tercatat} hari tercatat).${saran}`;
       return `<div class="nutrition-status-item"><div class="status-dot ${m.dot}"></div>`
         + `<div class="status-info"><div class="month-name">${labelBulan(daftar[idx])}</div>`
-        + `<div class="month-desc">${keterangan}</div></div>`
+        + `<div class="month-desc">${keterangan}</div>`
+        + renderCatatanKelengkapanZat(h.status_per_zat)
+        + `</div>`
         + `<div class="status-badge ${m.badge}">${labelStatusGizi(h.status)}</div></div>`;
     }).join('');
 

@@ -30,5 +30,10 @@ class BahanSeederTest extends TestCase
         $this->assertEqualsWithDelta(8.4, (float) $beras->protein_per100g, 0.001);
         $this->assertEqualsWithDelta(1.8, (float) $beras->zat_besi_per100g, 0.001);
         $this->assertEqualsWithDelta(0.5, (float) $beras->zinc_per100g, 0.001);
+
+        $oncom = BahanMakanan::where('sumber_rujukan', 'TKPI 2020 CP051')->first();
+        $this->assertNotNull($oncom);
+        $this->assertNull($oncom->zinc_per100g);
+        $this->assertEqualsWithDelta(27.0, (float) $oncom->zat_besi_per100g, 0.001);
     }
 }
