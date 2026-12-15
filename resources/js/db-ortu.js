@@ -156,10 +156,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!resepSelect) return;
         try {
             if (window.NutriApi && window.NutriApi.getToken()) {
-                const res = await window.NutriApi.get('/resep?status_verifikasi_data=DATA_LENGKAP&limit=100');
+                const statusTampil = ['DATA_LENGKAP', 'TERVERIFIKASI'];
+                const res = await window.NutriApi.get('/resep?limit=100');
                 const items = Array.isArray(res) ? res : (res && res.data) || [];
+                const tersedia = items.filter(r => !r.status_verifikasi_data || statusTampil.includes(r.status_verifikasi_data));
+                resepSelect.innerHTML = '';
+                if (tersedia.length === 0) {
+                    resepSelect.innerHTML = '<option value="">-- Belum ada resep terverifikasi --</option>';
+                    return;
+                }
                 resepSelect.innerHTML = '<option value="">-- Pilih Resep Makanan --</option>';
-                items.forEach(r => {
+                tersedia.forEach(r => {
                     loadedRecipes[r.resep_id || r.id] = r;
                     const opt = document.createElement('option');
                     opt.value = r.resep_id || r.id;
