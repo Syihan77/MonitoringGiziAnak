@@ -80,8 +80,10 @@ untuk endpoint daftar; timestamp ISO-8601 UTC (`config/app.php` timezone UTC).
   rekomendasi_tersedia, analisis_status}`.
   Zat: `energi (info), protein, lemak, karbohidrat, zat_besi, seng`.
   Status: `≥80 cukup, 70–80 kurang, <70 sangat_kurang` (`config/nutrition.php`).
-  Jika salah satu bahan memiliki zat NULL, `total` dan `persentase_akg` menjadi
-  `null` serta `status: tidak_tersedia`; nilai itu tidak dihitung sebagai 0.
+  Jika sebagian bahan memiliki zat NULL, `total` dan `persentase_akg` dihitung
+  dari bahan yang datanya tersedia dan `status: data_tidak_lengkap`. Jika tidak
+  satu pun bahan memiliki nilai zat tersebut, `total` dan `persentase_akg`
+  menjadi `null` serta `status: tidak_tersedia`; nilai NULL tidak dihitung 0.
   Tanpa data → `ringkasan: [], analisis_status: tidak_dapat_dianalisis`.
   AKG (Permenkes 28/2019, tanpa beda L/P): 1–3th E1350/P20/L45/KH215/Fe7/Zn3;
   4–6th E1400/P25/L50/KH220/Fe10/Zn5 (+ kelompok 0–5/6–11 bln).

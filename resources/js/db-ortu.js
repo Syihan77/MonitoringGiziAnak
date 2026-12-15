@@ -746,6 +746,31 @@ document.addEventListener('DOMContentLoaded', async () => {
         return { ...gaya, teks: labelStatusGizi(status) };
     }
 
+    const satuanZatGizi = {
+        energi: 'kkal',
+        protein: 'g',
+        lemak: 'g',
+        karbohidrat: 'g',
+        zat_besi: 'mg',
+        seng: 'mg',
+    };
+
+    function formatJumlahZatGizi(total, zat) {
+        if (total === null || total === undefined) {
+            return 'Data tidak tersedia';
+        }
+
+        const angka = Number(total);
+        if (!Number.isFinite(angka)) {
+            return 'Data tidak tersedia';
+        }
+
+        const nilai = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(angka);
+        const satuan = satuanZatGizi[String(zat || '').toLowerCase()] || '';
+
+        return `${nilai}${satuan ? ` ${satuan}` : ''}`;
+    }
+
     function tampilkanAnalisis(data) {
         if (!catatHasil) return;
 
@@ -767,12 +792,12 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        const zatTidakTersedia = (data.ringkasan || [])
-            .filter((r) => String((r && r.status) || '').toLowerCase() === 'tidak_tersedia')
+        const zatBelumLengkap = (data.ringkasan || [])
+            .filter((r) => ['tidak_tersedia', 'data_tidak_lengkap'].includes(String((r && r.status) || '').toLowerCase()))
             .map((r) => formatNamaZatGizi(r.zat_gizi));
-        const pesanDataSebagian = zatTidakTersedia.length > 0
+        const pesanDataSebagian = zatBelumLengkap.length > 0
             ? `<div style="margin:0 0 12px;padding:10px 14px;background:#fffbeb;border-left:4px solid #f59e0b;border-radius:4px;font-size:13px;color:#92400e;line-height:1.5;">
-                    Sebagian data gizi bahan tidak tersedia. Zat yang tidak dapat dihitung: <strong>${zatTidakTersedia.join(', ')}</strong>.
+                    Sebagian bahan belum memiliki data gizi lengkap. Nilai untuk <strong>${zatBelumLengkap.join(', ')}</strong> hanya dihitung dari bahan yang datanya tersedia.
                 </div>`
             : '';
 
@@ -780,6 +805,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             const namaFormat = formatNamaZatGizi(r.zat_gizi);
             const statusConfig = formatLabelStatus(r.status);
             const nilaiAkg = formatPersentaseAkg(r.persentase_akg);
+            const nilaiTotal = formatJumlahZatGizi(r.total, r.zat_gizi);
             const persen = Number(r.persentase_akg);
             const barWidth = Number.isFinite(persen) ? Math.min(persen, 100) : 0;
 
@@ -790,6 +816,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <span style="background:${statusConfig.bg};color:${statusConfig.text};border:1px solid ${statusConfig.border};font-size:12px;font-weight:700;padding:2px 8px;border-radius:9999px;">
                             ${statusConfig.teks}
                         </span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <span style="font-size:12px;color:#6b7280;">Kandungan:</span>
+                        <strong style="font-size:15px;color:#111827;">${nilaiTotal}</strong>
                     </div>
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
                         <span style="font-size:12px;color:#6b7280;">Pemenuhan AKG:</span>

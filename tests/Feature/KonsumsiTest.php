@@ -444,7 +444,9 @@ class KonsumsiTest extends TestCase
             ->assertJsonPath('data.jumlah_konsumsi_dianalisis', 2);
 
         $proteinSebelum = collect($sebelum->json('data.ringkasan'))->firstWhere('zat_gizi', 'protein');
-        $this->assertSame('tidak_tersedia', $proteinSebelum['status']);
+        $this->assertSame('data_tidak_lengkap', $proteinSebelum['status']);
+        $this->assertNotNull($proteinSebelum['total']);
+        $this->assertNotNull($proteinSebelum['persentase_akg']);
 
         $this->artisan('bahan:backfill-gizi', ['--apply' => true])->assertSuccessful();
 

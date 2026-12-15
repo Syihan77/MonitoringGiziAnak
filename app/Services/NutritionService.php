@@ -114,8 +114,9 @@ class NutritionService
             ]);
         }
 
-        $total = $this->totalZatGizi($valid);
-        $ringkasan = self::ringkasanDariTotal($total, $akg, $defisiensi);
+        $tidakLengkap = [];
+        $total = $this->totalZatGizi($valid, $tidakLengkap);
+        $ringkasan = self::ringkasanDariTotal($total, $akg, $defisiensi, $tidakLengkap);
 
         return array_merge($dasar, [
             'ringkasan' => $ringkasan,
@@ -129,15 +130,20 @@ class NutritionService
     }
 
     /**
-     * Total zat gizi; zat yang salah satu bahannya NULL dianggap tidak tersedia.
+     * Total zat gizi dari bahan yang datanya tersedia.
+     *
+     * Zat yang hanya dimiliki sebagian bahan tetap dijumlahkan, tetapi ditandai
+     * tidak lengkap. Zat yang tidak dimiliki satu bahan pun tetap NULL.
      *
      * @param  Collection<int, Konsumsi>  $items
+     * @param  array<string, bool>|null  $tidakLengkap
      * @return array<string, float|null>
      */
-    private function totalZatGizi(Collection $items): array
+    private function totalZatGizi(Collection $items, ?array &$tidakLengkap = null): array
     {
         $total = array_fill_keys(array_keys(self::ZAT_GIZI), 0.0);
-        $tidakTersedia = array_fill_keys(array_keys(self::ZAT_GIZI), false);
+        $adaData = array_fill_keys(array_keys(self::ZAT_GIZI), false);
+        $tidakLengkap = array_fill_keys(array_keys(self::ZAT_GIZI), false);
 
         foreach ($items as $row) {
             if ($row->status_validitas !== Konsumsi::VALID) {
@@ -149,28 +155,19 @@ class NutritionService
             foreach (array_keys(self::ZAT_GIZI) as $kolom) {
                 $nilai = $row->bahan?->{$kolom};
 
-                if ($row->bahan === null || $row->bahan->{$kolom} === null) {
-                    \Log::info('GIZI NULL', [
-                        'konsumsi_id' => $row->id,
-                        'bahan_id' => $row->bahan_id,
-                        'nama_bahan' => $row->bahan?->nama_bahan,
-                        'sumber_rujukan' => $row->bahan?->sumber_rujukan,
-                        'kolom' => $kolom,
-                    ]);
-                }
-
                 if ($nilai === null) {
-                    $tidakTersedia[$kolom] = true;
+                    $tidakLengkap[$kolom] = true;
 
                     continue;
                 }
 
+                $adaData[$kolom] = true;
                 $total[$kolom] += (float) $nilai * $faktor;
             }
         }
 
-        foreach ($tidakTersedia as $kolom => $missing) {
-            if ($missing) {
+        foreach (array_keys(self::ZAT_GIZI) as $kolom) {
+            if (! $adaData[$kolom]) {
                 $total[$kolom] = null;
             }
         }
@@ -252,11 +249,14 @@ class NutritionService
         }
 
         $perHari = [];
+        $adaZatTidakLengkap = false;
         foreach ($rows as $tanggal => $items) {
             $umur = ZScoreService::umurBulanPenuh($anak->tanggal_lahir->toDateString(), $tanggal);
             $akg = config('nutrition.akg.'.self::kelompokUmur($umur));
 
-            $total = $this->totalZatGizi($items);
+            $tidakLengkap = [];
+            $total = $this->totalZatGizi($items, $tidakLengkap);
+            $adaZatTidakLengkap = $adaZatTidakLengkap || in_array(true, $tidakLengkap, true);
 
             $persen = [];
             foreach (self::ZAT_GIZI as $kolom => $nama) {
@@ -287,7 +287,7 @@ class NutritionService
 
         $rataTersedia = collect($rataPerZat)->filter(fn ($nilai) => $nilai !== null);
         $rata = $rataTersedia->isEmpty() ? null : round((float) $rataTersedia->avg(), 1);
-        $dataLengkap = collect($perHari)->every(
+        $dataLengkap = ! $adaZatTidakLengkap && collect($perHari)->every(
             fn (array $hari) => collect($hari)->every(fn ($nilai) => $nilai !== null)
         );
         $tanpaEnergi = collect($rataPerZat)
@@ -315,9 +315,10 @@ class NutritionService
     /**
      * @param  array<string, float|null>  $total
      * @param  array<string, mixed>  $akg
+     * @param  array<string, bool>  $tidakLengkap
      * @return list<array{zat_gizi: string, total: float|null, akg: float, persentase_akg: float|null, status: string}>
      */
-    private static function ringkasanDariTotal(array $total, array $akg, ?bool &$defisiensi = null): array
+    private static function ringkasanDariTotal(array $total, array $akg, ?bool &$defisiensi = null, array $tidakLengkap = []): array
     {
         $ringkasan = [];
         $defisiensi = false;
@@ -338,9 +339,10 @@ class NutritionService
             }
 
             $persen = $target > 0 ? round($total[$kolom] / $target * 100.0, 1) : 0.0;
-            $status = self::status($persen);
+            $lengkap = ! ($tidakLengkap[$kolom] ?? false);
+            $status = $lengkap ? self::status($persen) : 'data_tidak_lengkap';
 
-            if ($nama !== 'energi' && $status !== 'cukup') {
+            if ($lengkap && $nama !== 'energi' && $status !== 'cukup') {
                 $defisiensi = true;
             }
 
