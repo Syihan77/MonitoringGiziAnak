@@ -19,6 +19,7 @@ export default defineConfig({
                 'resources/css/history-ortu.css',
                 'resources/css/input-ortu.css',
                 'resources/css/kebijakan.css',
+                'resources/css/landing.css',
                 'resources/css/login.css',
                 'resources/css/perhatian-kader.css',
                 'resources/css/resep-detail.css',
