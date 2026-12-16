@@ -21,6 +21,7 @@ export default defineConfig({
                 'resources/css/kebijakan.css',
                 'resources/css/landing.css',
                 'resources/css/login.css',
+                'resources/css/panduan.css',
                 'resources/css/perhatian-kader.css',
                 'resources/css/resep-detail.css',
                 'resources/css/review-kader.css',

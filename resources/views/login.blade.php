@@ -115,6 +115,10 @@
 <span class="span">Belum memiliki akun? </span>
 <a class="text-wrapper-2" href="/daftar">Daftar sekarang</a>
 </p>
+<p class="belum-memiliki-akun" style="margin-top:10px;">
+<span class="span">Belum tahu cara pakai? </span>
+<a class="text-wrapper-2" href="/panduan">Baca panduan penggunaan</a>
+</p>
 </footer>
 </section>
 </main>

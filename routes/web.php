@@ -17,6 +17,7 @@ Route::get('/reset-password/{token}', function (Request $request, string $token)
     ]);
 })->name('password.reset');
 Route::view('/kebijakan', 'kebijakan');
+Route::view('/panduan', 'panduan');
 
 // Verifikasi email: notice, tautan bertanda tangan, sukses, dan kedaluwarsa.
 Route::view('/verifikasi-email', 'verifikasi-email')->name('verification.notice');

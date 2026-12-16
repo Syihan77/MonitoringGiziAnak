@@ -28,7 +28,8 @@
       + '<div><dt>Email</dt><dd data-profile-email>-</dd></div>'
       + '<div><dt>No. Telepon</dt><dd data-profile-phone>-</dd></div>'
       + '<div><dt>Wilayah Posyandu</dt><dd data-profile-wilayah>-</dd></div>'
-      + '</dl>';
+      + '</dl>'
+      + '<a class="profile-popover-link" href="/panduan">Panduan Penggunaan</a>';
     return popover;
   }
 

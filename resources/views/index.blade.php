@@ -17,6 +17,7 @@
         <a href="#fitur">Fitur</a>
         <a href="#peran">Untuk Siapa</a>
         <a href="#cara-kerja">Cara Kerja</a>
+        <a href="/panduan">Panduan</a>
       </nav>
       <div class="nav-actions">
         <a class="btn btn-ghost" href="/login">Masuk</a>
@@ -237,6 +238,7 @@
       <div class="footer-links">
         <a href="#fitur">Fitur</a>
         <a href="#peran">Untuk Siapa</a>
+        <a href="/panduan">Panduan</a>
         <a href="/kebijakan">Kebijakan Privasi</a>
         <a href="/login">Masuk</a>
       </div>
