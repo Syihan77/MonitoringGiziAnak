@@ -13,7 +13,7 @@
   @vite(['resources/css/globals.css', 'resources/css/styleguide.css', 'resources/css/landing.css', 'resources/css/panduan.css'])
 </head>
 <body class="landing panduan-page">
-  <header class="site-header">
+  <header class="site-header" data-nav-drawer>
     <div class="wrap nav">
       <a class="brand" href="/" aria-label="Beranda NutriTumbuh">
         <img src="/img/NutrisiTumbuh-Logo.png" alt="Logo NutriTumbuh" width="449" height="170">
@@ -392,5 +392,6 @@
       <span>&copy; {{ date('Y') }} NutriTumbuh. Monitoring gizi anak untuk Indonesia sehat.</span>
     </div>
   </footer>
+  @vite(['resources/js/nav-drawer.js'])
 </body>
 </html>

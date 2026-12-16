@@ -482,9 +482,9 @@ body {
 
 @media (max-width: 600px) {
   .top-bar {
-    flex-direction: column;
+    flex-wrap: wrap;
     gap: 12px;
-    align-items: flex-start;
+    align-items: center;
   }
   
   .resep-content {

@@ -13,7 +13,7 @@
 </head>
 <body>
     
-    <header class="navbar-ortu">
+    <header class="navbar-ortu" data-nav-drawer>
         <div class="nav-container-ortu">
             <div class="brand-ortu">
                 <img src="/img/only-logo.png" alt="Logo NutriTumbuh" class="brand-logo-ortu"> 
@@ -299,6 +299,7 @@
 
     @vite(['resources/js/api.js'])
     @vite(['resources/js/profile-menu.js'])
+    @vite(['resources/js/nav-drawer.js'])
     @vite(['resources/js/db-ortu.js'])
 </body>
 </html>

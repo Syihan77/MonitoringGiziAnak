@@ -14,7 +14,7 @@
 <body>
   
   <!-- TOP BAR -->
-  <div class="top-bar">
+  <div class="top-bar" data-nav-drawer data-nav-source=".nav-links-ortu">
     <a href="/input-ortu" class="btn-back-top">
       <span class="back-icon">←</span> Kembali ke Menu Utama
     </a>
@@ -164,6 +164,7 @@
 
   <!-- JavaScript -->
     @vite(['resources/js/api.js'])
+    @vite(['resources/js/nav-drawer.js'])
     @vite(['resources/js/resep-detail.js'])
 </body>
 </html>

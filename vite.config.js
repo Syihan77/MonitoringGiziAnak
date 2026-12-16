@@ -35,6 +35,7 @@ export default defineConfig({
                 'resources/js/db-ortu.js',
                 'resources/js/history-ortu.js',
                 'resources/js/input-ortu.js',
+                'resources/js/nav-drawer.js',
                 'resources/js/perhatian-kader.js',
                 'resources/js/profile-menu.js',
                 'resources/js/resep-detail.js',

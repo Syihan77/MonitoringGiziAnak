@@ -542,11 +542,23 @@ body.landing {
   color: var(--green-700);
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
+  .landing .nav-links {
+    gap: 16px;
+  }
+
+  .landing .nav-links a {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 860px) {
   .landing .nav-links {
     display: none;
   }
+}
 
+@media (max-width: 960px) {
   .landing .hero-grid {
     grid-template-columns: 1fr;
     gap: 36px;

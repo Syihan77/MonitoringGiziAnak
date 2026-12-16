@@ -18,7 +18,7 @@
   <div class="riwayat-page">
     
     <!-- TOMBOL KEMBALI -->
-    <div class="back-button-container">
+    <div class="back-button-container" data-nav-drawer data-nav-source=".nav-bottom-kader">
       <a href="/db-kader" class="btn-kembali">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <line x1="19" y1="12" x2="5" y2="12"></line>
@@ -74,6 +74,7 @@
 
   <!-- JavaScript -->
     @vite(['resources/js/api.js'])
+    @vite(['resources/js/nav-drawer.js'])
     @vite(['resources/js/perhatian-kader.js'])
 </body>
 </html>

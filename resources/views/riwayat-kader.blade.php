@@ -14,7 +14,7 @@
 <body>
   
   <!-- NAVIGASI ATAS -->
-  <header class="navbar-kader">
+  <header class="navbar-kader" data-nav-drawer>
     <div class="nav-container-kader">
       <div class="brand-kader">
         <img src="/img/only-logo.png" alt="Logo NutriTumbuh" class="brand-logo-kader"> 
@@ -222,6 +222,7 @@
   <!-- JavaScript -->
     @vite(['resources/js/api.js'])
     @vite(['resources/js/profile-menu.js'])
+    @vite(['resources/js/nav-drawer.js'])
     @vite(['resources/js/riwayat-kader.js'])
 </body>
 </html>
