@@ -12,57 +12,23 @@ import { daftarBulanAnalisis, formatPersentaseAkg, labelStatusGizi, renderCatata
 document.addEventListener('DOMContentLoaded', async () => {
 
   // ============================================
-  // 1. AMBIL DATA: utama dari API, fallback sessionStorage (alur lama)
+  // 1. STATE DATA ANAK (sumber utama: API anak aktif)
   // ============================================
   const legacyOrtu = safeParse(sessionStorage.getItem('ortuDataStep1'));
   const legacyAnak = safeParse(sessionStorage.getItem('anakDataStep2'));
   const legacyGrowth = safeParse(sessionStorage.getItem('pertumbuhanDataStep3'));
 
-  let namaAnak = (legacyAnak && legacyAnak.namaAnak) || 'Anak NutriTumbuh';
-  let tglLahirAnak = legacyAnak && legacyAnak.tanggalLahirAnak;
-  let berat = legacyGrowth && legacyGrowth.beratBadan;
-  let tinggi = legacyGrowth && legacyGrowth.tinggiBadan;
+  let namaAnak = null;
+  let tglLahirAnak = null;
+  let berat = null;
+  let tinggi = null;
   let namaOrtu = legacyOrtu && legacyOrtu.namaLengkap;
   let kategoriTerakhir = null;
   let pesanKategori = null;
   let grafikPertumbuhan = null;
   let indikatorGrafik = 'bb_u';
-
-  if (window.NutriApi && window.NutriApi.getToken()) {
-    try {
-      const list = await window.NutriApi.anakList();
-      const items = Array.isArray(list) ? list : (list && list.data) || [];
-      if (items.length > 0) {
-        const detail = await window.NutriApi.anakDetail(items[0].anak_id);
-        namaAnak = detail.nama;
-        tglLahirAnak = detail.tanggal_lahir;
-
-        const riwayat = await window.NutriApi.ukurRiwayat(items[0].anak_id);
-        grafikPertumbuhan = await window.NutriApi.trenPertumbuhan(items[0].anak_id)
-          .catch(() => null);
-        const arr = Array.isArray(riwayat) ? riwayat : [];
-        if (arr.length > 0) {
-          const terakhir = arr.reduce((a, b) =>
-            new Date(a.tanggal_ukur) > new Date(b.tanggal_ukur) ? a : b
-          );
-          berat = terakhir.berat_kg;
-          tinggi = terakhir.tinggi_cm;
-          kategoriTerakhir = terakhir.kategori_pemantauan || null;
-          pesanKategori = terakhir.pesan || null;
-        }
-      }
-      const me = await window.NutriApi.me();
-      if (me && me.nama) namaOrtu = me.nama;
-    } catch (e) {
-      console.warn('Gagal memuat data API, memakai data lokal:', e && e.message);
-    }
-  }
-
-  if (!tglLahirAnak && !legacyAnak && !(window.NutriApi && window.NutriApi.getToken())) {
-    alert('Silakan lakukan pendaftaran data anak terlebih dahulu.');
-    window.location.href = '/data-ortu';
-    return;
-  }
+  let anakAktifId = null;
+  let muatToken = 0;
 
   function safeParse(s) {
     try {
@@ -77,10 +43,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     return nama.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   }
 
-  const avOrtu = document.getElementById('avatar-ortu');
-  const avAnak = document.getElementById('avatar-anak');
-  if (avOrtu && namaOrtu) avOrtu.textContent = inisial(namaOrtu);
-  if (avAnak && namaAnak) avAnak.textContent = inisial(namaAnak);
+  const pageContent = document.getElementById('ortu-page-content');
+  const emptyState = document.getElementById('ortu-empty-state');
+  const emptyTitle = document.getElementById('ortu-empty-title');
+  const emptyText = document.getElementById('ortu-empty-text');
+  const emptyAction = document.getElementById('ortu-empty-action');
+
+  function tampilkanEmpty({ judul, teks, labelAksi, href }) {
+    if (pageContent) pageContent.hidden = true;
+    if (!emptyState) return;
+    if (emptyTitle) emptyTitle.textContent = judul;
+    if (emptyText) emptyText.textContent = teks;
+    if (emptyAction) {
+      emptyAction.textContent = labelAksi;
+      emptyAction.href = href;
+    }
+    emptyState.hidden = false;
+  }
+
+  function sembunyikanEmpty() {
+    if (emptyState) emptyState.hidden = true;
+    if (pageContent) pageContent.hidden = false;
+  }
 
   // ============================================
   // 2. FUNGSI HITUNG UMUR
@@ -103,36 +87,66 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ============================================
   // 3. ISI DATA PROFIL KE HTML
   // ============================================
-  const namaDepan = namaAnak.split(' ')[0];
-
-  document.getElementById('profile-name').textContent = namaAnak;
-  document.getElementById('breadcrumb-name').textContent = namaAnak;
-  document.getElementById('profile-age').textContent = hitungUmur(tglLahirAnak);
-  document.getElementById('ai-child-name').textContent = namaDepan;
-
-  if (berat !== undefined && berat !== null) {
-    document.getElementById('profile-bb').textContent = berat || '-';
-    document.getElementById('profile-tb').textContent = tinggi || '-';
-  }
-
-  if (namaOrtu) {
-    document.getElementById('profile-ibu').textContent = namaOrtu || '-';
-  }
-
   const labelKategori = {
     NORMAL_LOW_RISK: 'Normal',
     AT_RISK_MONITORING: 'Perlu Pemantauan',
     HIGH_RISK_REFERRAL: 'Perlu Rujukan',
   };
-  const statusTextBox = document.getElementById('profile-status-text');
-  const statusBox = document.getElementById('profile-status');
-  if (statusTextBox) statusTextBox.textContent = labelKategori[kategoriTerakhir] || 'Belum diukur';
-  if (statusBox) {
-    statusBox.className = 'status-value '
-      + (kategoriTerakhir === 'HIGH_RISK_REFERRAL'
-        ? 'buruk'
-        : (kategoriTerakhir === 'AT_RISK_MONITORING' ? 'kurang' : 'normal'));
-    if (pesanKategori) statusBox.title = pesanKategori;
+
+  function renderProfilAnak() {
+    const avOrtu = document.getElementById('avatar-ortu');
+    const avAnak = document.getElementById('avatar-anak');
+    if (avOrtu && namaOrtu) avOrtu.textContent = inisial(namaOrtu);
+    if (avAnak) avAnak.textContent = inisial(namaAnak);
+
+    const profileNameEl = document.getElementById('profile-name');
+    const breadcrumbEl = document.getElementById('breadcrumb-name');
+    const profileAgeEl = document.getElementById('profile-age');
+    const aiChildEl = document.getElementById('ai-child-name');
+    const profileBbEl = document.getElementById('profile-bb');
+    const profileTbEl = document.getElementById('profile-tb');
+    const profileIbuEl = document.getElementById('profile-ibu');
+    const statusTextBox = document.getElementById('profile-status-text');
+    const statusBox = document.getElementById('profile-status');
+
+    if (profileIbuEl) profileIbuEl.textContent = namaOrtu || '-';
+
+    if (!namaAnak) {
+      if (profileNameEl) profileNameEl.textContent = '-';
+      if (breadcrumbEl) breadcrumbEl.textContent = '-';
+      if (profileAgeEl) profileAgeEl.textContent = '-';
+      if (aiChildEl) aiChildEl.textContent = 'Si Kecil';
+      if (profileBbEl) profileBbEl.textContent = '-';
+      if (profileTbEl) profileTbEl.textContent = '-';
+      if (statusTextBox) statusTextBox.textContent = 'Belum diukur';
+      if (statusBox) {
+        statusBox.className = 'status-value normal';
+        statusBox.title = '';
+      }
+      return;
+    }
+
+    const namaDepan = namaAnak.split(/\s+/)[0] || namaAnak;
+
+    if (profileNameEl) profileNameEl.textContent = namaAnak;
+    if (breadcrumbEl) breadcrumbEl.textContent = namaAnak;
+    if (profileAgeEl) profileAgeEl.textContent = hitungUmur(tglLahirAnak);
+    if (aiChildEl) aiChildEl.textContent = namaDepan;
+    if (profileBbEl) {
+      profileBbEl.textContent = (berat !== undefined && berat !== null && berat !== '') ? berat : '-';
+    }
+    if (profileTbEl) {
+      profileTbEl.textContent = (tinggi !== undefined && tinggi !== null && tinggi !== '') ? tinggi : '-';
+    }
+
+    if (statusTextBox) statusTextBox.textContent = labelKategori[kategoriTerakhir] || 'Belum diukur';
+    if (statusBox) {
+      statusBox.className = 'status-value '
+        + (kategoriTerakhir === 'HIGH_RISK_REFERRAL'
+          ? 'buruk'
+          : (kategoriTerakhir === 'AT_RISK_MONITORING' ? 'kurang' : 'normal'));
+      statusBox.title = pesanKategori || '';
+    }
   }
 
   // ============================================
@@ -164,8 +178,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       renderGrafikPertumbuhan();
     });
   });
-
-  renderGrafikPertumbuhan();
 
   // ============================================
   // 4. TIMELINE KONSUMSI REAL (7 hari terakhir, via API)
@@ -210,7 +222,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  async function muatTimelineKonsumsi(anakId) {
+  async function muatTimelineKonsumsi(anakId, token = muatToken) {
     const hasil = [];
     const hariIni = new Date();
 
@@ -229,6 +241,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       )
     );
 
+    if (token !== muatToken) return;
+
     respons.forEach(({ d, items }, idx) => {
       if (items.length === 0) return;
       hasil.push({
@@ -245,9 +259,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     renderKonsumsiTimeline(hasil);
   }
-
-  // Anak aktif untuk filter bulan (diisi saat initial load).
-  let anakAktifId = null;
 
   // ============================================
   // 6. GRID BULANAN DARI DATA REAL (gantikan mock)
@@ -278,6 +289,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const timelineLayout = document.getElementById('timeline-layout');
     timelineLayout.style.display = 'none';
     gridLayout.style.display = 'block';
+    const token = muatToken;
 
     if (!anakAktifId || !(window.NutriApi && window.NutriApi.getToken())) {
       renderDailyLog([], bulanLabel);
@@ -290,6 +302,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
       const items = await window.NutriApi.konsumsiRentang(anakAktifId, dari, sampai);
+      if (token !== muatToken) return;
       const perTanggal = {};
       (Array.isArray(items) ? items : []).forEach((it) => {
         (perTanggal[it.tanggal_konsumsi] = perTanggal[it.tanggal_konsumsi] || []).push(it);
@@ -311,6 +324,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       renderDailyLog(data, bulanLabel);
     } catch (e) {
+      if (token !== muatToken) return;
       console.warn('Gagal memuat grid bulanan:', e && e.message);
       renderDailyLog([], bulanLabel);
     }
@@ -483,10 +497,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     return `${NAMA_BULAN[m - 1]} ${y}`;
   }
 
-  async function muatStatusBulanan(anakId) {
+  async function muatStatusBulanan(anakId, token = muatToken) {
     const wadah = document.querySelector('.nutrition-status-list');
     if (!wadah || !anakId) return;
     wadah.classList.add('carousel-x');
+    wadah.parentElement.querySelectorAll('.gizi-nav').forEach((el) => el.remove());
 
     const daftar = daftarBulanAnalisis(tglLahirAnak);
 
@@ -498,6 +513,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const hasil = await Promise.all(daftar.map((b) =>
       window.NutriApi.get(`/anak/${anakId}/gizi-bulanan?bulan=${b}`).catch(() => null)
     ));
+
+    if (token !== muatToken) return;
 
     const meta = {
       'TERPENUHI': { dot: 'green', badge: 'fulfilled' },
@@ -599,25 +616,159 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // ============================================
-  // 13. INITIAL RENDER - TIMELINE KONSUMSI REAL
+  // 13. MUAT & GANTI ANAK AKTIF
   // ============================================
-  (async () => {
-    try {
-      pastikanOpsiBulan();
+  function resetTampilanAnak() {
+    namaAnak = null;
+    tglLahirAnak = null;
+    berat = null;
+    tinggi = null;
+    kategoriTerakhir = null;
+    pesanKategori = null;
+    grafikPertumbuhan = null;
+    anakAktifId = null;
+    indikatorGrafik = 'bb_u';
 
-      if (window.NutriApi && window.NutriApi.getToken()) {
-        const list = await window.NutriApi.anakList();
-        const items = Array.isArray(list) ? list : (list && list.data) || [];
-        if (items.length > 0) {
-          anakAktifId = items[0].anak_id;
-          await muatTimelineKonsumsi(items[0].anak_id);
-          await muatStatusBulanan(items[0].anak_id);
-          return;
-        }
-      }
-    } catch (e) {
-      console.warn('Gagal memuat timeline konsumsi:', e && e.message);
+    document.querySelectorAll('.growth-tab').forEach((el) => {
+      el.classList.toggle('active', (el.dataset.indikator || 'bb_u') === 'bb_u');
+    });
+
+    if (filterBulan) filterBulan.value = '';
+    if (timelineLayout) timelineLayout.style.display = 'block';
+    if (gridLayout) gridLayout.style.display = 'none';
+    if (searchInput) searchInput.value = '';
+    const dailyNote = document.getElementById('daily-note');
+    if (dailyNote) dailyNote.value = '';
+
+    const timelineContainer = document.getElementById('timeline-container');
+    if (timelineContainer) {
+      timelineContainer.innerHTML = '<p style="text-align:center;color:#6b7280;padding:32px 16px;">Memuat log makanan...</p>';
     }
-    renderKonsumsiTimeline([]);
+
+    const statusWadah = document.querySelector('.nutrition-status-list');
+    if (statusWadah) {
+      statusWadah.parentElement.querySelectorAll('.gizi-nav').forEach((el) => el.remove());
+      statusWadah.innerHTML = '<p class="month-desc">Memuat status pemenuhan gizi...</p>';
+    }
+
+    renderProfilAnak();
+    renderGrafikPertumbuhan();
+    const profileNameEl = document.getElementById('profile-name');
+    const breadcrumbEl = document.getElementById('breadcrumb-name');
+    if (profileNameEl) profileNameEl.textContent = 'Memuat Data...';
+    if (breadcrumbEl) breadcrumbEl.textContent = 'Memuat Data...';
+  }
+
+  async function muatAnakAktif(force = false) {
+    const token = ++muatToken;
+    resetTampilanAnak();
+
+    if (!(window.NutriApi && window.NutriApi.getToken())) {
+      if (!legacyAnak) {
+        alert('Silakan lakukan pendaftaran data anak terlebih dahulu.');
+        window.location.href = '/data-ortu';
+        return;
+      }
+      namaAnak = legacyAnak.namaAnak || 'Anak NutriTumbuh';
+      tglLahirAnak = legacyAnak.tanggalLahirAnak;
+      berat = legacyGrowth && legacyGrowth.beratBadan;
+      tinggi = legacyGrowth && legacyGrowth.tinggiBadan;
+      renderProfilAnak();
+      renderKonsumsiTimeline([]);
+      sembunyikanEmpty();
+      return;
+    }
+
+    try {
+      const { anak } = await window.NutriApi.getActiveAnak({ force });
+      if (token !== muatToken) return;
+
+      if (!anak) {
+        renderProfilAnak();
+        renderGrafikPertumbuhan();
+        renderKonsumsiTimeline([]);
+        tampilkanEmpty({
+          judul: 'Belum ada data anak',
+          teks: 'Tambahkan profil anak terlebih dahulu agar riwayat pertumbuhan dan konsumsi dapat ditampilkan.',
+          labelAksi: 'Tambah Anak',
+          href: '/anak-saya',
+        });
+        return;
+      }
+
+      const id = String(anak.anak_id || anak.id || '');
+      anakAktifId = id;
+
+      const [detail, riwayat, tren] = await Promise.all([
+        window.NutriApi.anakDetail(id),
+        window.NutriApi.ukurRiwayat(id).catch(() => []),
+        window.NutriApi.trenPertumbuhan(id).catch(() => null),
+      ]);
+
+      if (token !== muatToken) return;
+
+      namaAnak = detail.nama || anak.nama || 'Anak';
+      tglLahirAnak = detail.tanggal_lahir || anak.tanggal_lahir || null;
+      grafikPertumbuhan = tren || null;
+      berat = null;
+      tinggi = null;
+      kategoriTerakhir = null;
+      pesanKategori = null;
+
+      const arr = Array.isArray(riwayat) ? riwayat : [];
+      if (arr.length > 0) {
+        const terakhir = arr.reduce((a, b) =>
+          new Date(a.tanggal_ukur) > new Date(b.tanggal_ukur) ? a : b
+        );
+        berat = terakhir.berat_kg;
+        tinggi = terakhir.tinggi_cm;
+        kategoriTerakhir = terakhir.kategori_pemantauan || null;
+        pesanKategori = terakhir.pesan || null;
+      }
+
+      renderProfilAnak();
+      renderGrafikPertumbuhan();
+      sembunyikanEmpty();
+
+      await Promise.all([
+        muatTimelineKonsumsi(id, token),
+        muatStatusBulanan(id, token),
+      ]);
+    } catch (err) {
+      if (token !== muatToken) return;
+      console.warn('Gagal memuat data anak:', err && err.message);
+      renderProfilAnak();
+      renderGrafikPertumbuhan();
+      renderKonsumsiTimeline([]);
+      tampilkanEmpty({
+        judul: 'Gagal memuat data anak',
+        teks: (err && err.message) || 'Periksa koneksi lalu coba lagi.',
+        labelAksi: 'Muat Ulang',
+        href: window.location.href,
+      });
+    }
+  }
+
+  // ============================================
+  // 14. INITIAL RENDER
+  // ============================================
+  window.addEventListener('nutri:anak-changed', () => {
+    muatAnakAktif(false);
+  });
+
+  (async () => {
+    if (window.NutriApi && window.NutriApi.getToken()) {
+      try {
+        const me = await window.NutriApi.me();
+        if (me && me.nama) {
+          namaOrtu = me.nama;
+          renderProfilAnak();
+        }
+      } catch {
+        // abaikan: data anak tetap dicoba dimuat
+      }
+    }
+    pastikanOpsiBulan();
+    await muatAnakAktif(true);
   })();
 });

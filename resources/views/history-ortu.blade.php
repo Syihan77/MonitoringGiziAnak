@@ -28,8 +28,11 @@
         <a href="/input-ortu" class="nav-item-ortu">
           <span class="nav-icon-plus"><x-icon name="plus" /></span> Input
         </a>
-        <a href="#" class="nav-item-ortu active" data-page="history">
+        <a href="/history-ortu" class="nav-item-ortu active" data-page="history">
           <x-icon name="history" /> History
+        </a>
+        <a href="/anak-saya" class="nav-item-ortu" data-page="anak">
+          <x-icon name="user" /> Anak Saya
         </a>
       </nav>
 
@@ -42,6 +45,16 @@
 
   <!-- KONTEN UTAMA -->
   <main class="history-content">
+
+    <div class="anak-switcher-slot" data-anak-switcher></div>
+
+    <section id="ortu-empty-state" class="ortu-empty-state" hidden>
+      <h2 id="ortu-empty-title">Belum ada data anak</h2>
+      <p id="ortu-empty-text">Tambahkan profil anak terlebih dahulu agar riwayat pertumbuhan dan konsumsi dapat ditampilkan.</p>
+      <a href="/anak-saya" class="btn-empty-primary" id="ortu-empty-action">Tambah Anak</a>
+    </section>
+
+    <div id="ortu-page-content">
     
     <!-- HEADER -->
     <div class="history-header">
@@ -217,10 +230,13 @@
       </div>
     </div>
 
+    </div>
+
   </main>
 
   <!-- JavaScript -->
     @vite(['resources/js/api.js'])
+    @vite(['resources/js/anak-selector.js'])
     @vite(['resources/js/profile-menu.js'])
     @vite(['resources/js/nav-drawer.js'])
     @vite(['resources/js/history-ortu.js'])

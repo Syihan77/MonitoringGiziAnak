@@ -45,4 +45,5 @@ Route::view('/review-ortu', 'review-ortu');
 Route::view('/db-ortu', 'db-ortu');
 Route::view('/input-ortu', 'input-ortu');
 Route::view('/history-ortu', 'history-ortu');
+Route::view('/anak-saya', 'anak-saya');
 Route::view('/resep-detail', 'resep-detail');

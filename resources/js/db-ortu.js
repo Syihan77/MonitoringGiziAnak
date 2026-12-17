@@ -11,54 +11,22 @@ import {
  */
 document.addEventListener('DOMContentLoaded', async () => {
     // ==========================================
-    // 1. AMBIL DATA USER DAN ANAK
+    // 1. STATE DATA USER DAN ANAK AKTIF
     // ==========================================
     const legacyOrtu = safeParse(sessionStorage.getItem('ortuDataStep1'));
     const legacyAnak = safeParse(sessionStorage.getItem('anakDataStep2'));
     const legacyGrowth = safeParse(sessionStorage.getItem('pertumbuhanDataStep3'));
-    
+
     let namaOrtu = legacyOrtu && legacyOrtu.namaLengkap;
-    let namaAnak = legacyAnak && legacyAnak.namaAnak;
-    let tglLahirAnak = legacyAnak && legacyAnak.tanggalLahirAnak;
-    let tinggi = legacyGrowth && legacyGrowth.tinggiBadan;
-    let berat = legacyGrowth && legacyGrowth.beratBadan;
+    let namaAnak = null;
+    let tglLahirAnak = null;
+    let tinggi = null;
+    let berat = null;
     let kategoriTerakhir = null;
     let pesanKategori = null;
     let profilAnak = null;
     let profilAnakId = null;
-
-    if (window.NutriApi && window.NutriApi.getToken()) {
-        try {
-            const me = await window.NutriApi.me();
-            if (me && me.nama) namaOrtu = me.nama;
-            
-            const list = await window.NutriApi.anakList();
-            const items = Array.isArray(list) ? list : (list && list.data) || [];
-            
-            if (items.length > 0) {
-                const pertama = items[0];
-                const detail = await window.NutriApi.anakDetail(pertama.anak_id);
-                profilAnak = detail;
-                profilAnakId = pertama.anak_id;
-                namaAnak = detail.nama;
-                tglLahirAnak = detail.tanggal_lahir;
-                
-                const riwayat = await window.NutriApi.ukurRiwayat(pertama.anak_id);
-                const arr = Array.isArray(riwayat) ? riwayat : [];
-                if (arr.length > 0) {
-                    const terakhir = arr.reduce((a, b) =>
-                        new Date(a.tanggal_ukur) > new Date(b.tanggal_ukur) ? a : b
-                    );
-                    tinggi = terakhir.tinggi_cm;
-                    berat = terakhir.berat_kg;
-                    kategoriTerakhir = terakhir.kategori_pemantauan || null;
-                    pesanKategori = terakhir.pesan || null;
-                }
-            }
-        } catch (e) {
-            console.warn('Gagal memuat data API, memakai data lokal:', e && e.message);
-        }
-    }
+    let muatToken = 0;
 
     function safeParse(s) {
         try { return s ? JSON.parse(s) : null; } catch { return null; }
@@ -68,14 +36,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!nama) return '?';
         return nama.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
     }
-
-    function isiAvatar() {
-        const avOrtu = document.getElementById('avatar-ortu');
-        const avAnak = document.getElementById('avatar-anak');
-        if (avOrtu && namaOrtu) avOrtu.textContent = inisial(namaOrtu);
-        if (avAnak && namaAnak) avAnak.textContent = inisial(namaAnak);
-    }
-    isiAvatar();
 
     function hitungUmur(tanggalLahir) {
         if (!tanggalLahir) return "-";
@@ -91,38 +51,92 @@ document.addEventListener('DOMContentLoaded', async () => {
         return `${bulan} Bulan`;
     }
 
-    // Isi data ke DOM
-    if (namaOrtu) document.getElementById('greeting-parent').textContent = namaOrtu;
-    if (namaAnak) {
-        const namaDepan = namaAnak.split(' ')[0];
-        document.getElementById('child-name').textContent = namaAnak;
-        document.getElementById('child-name-inline').textContent = namaDepan;
-        document.getElementById('child-name-analysis').textContent = namaDepan;
-        document.getElementById('child-age').textContent = hitungUmur(tglLahirAnak);
-        
-        const modalChild = document.getElementById('modal-child-name');
-        if (modalChild) modalChild.textContent = namaDepan;
-    }
-    if (tinggi !== undefined && tinggi !== null) {
-        document.getElementById('tb-value').textContent = tinggi || '-';
-        document.getElementById('bb-value').textContent = berat || '-';
-    }
-
     const labelKategori = {
         NORMAL_LOW_RISK: 'Normal',
         AT_RISK_MONITORING: 'Perlu Pemantauan',
         HIGH_RISK_REFERRAL: 'Perlu Rujukan',
     };
-    const badgeText = document.getElementById('status-badge-text');
-    const badge = document.getElementById('status-badge-header');
-    if (badgeText) badgeText.textContent = labelKategori[kategoriTerakhir] || 'Belum diukur';
-    if (badge && pesanKategori) badge.title = pesanKategori;
-    if (badge) {
-        const dot = badge.querySelector('.status-dot');
-        if (dot) {
-            dot.style.background = kategoriTerakhir === 'HIGH_RISK_REFERRAL'
-                ? '#dc2626'
-                : (kategoriTerakhir === 'AT_RISK_MONITORING' ? '#d97706' : '#16a34a');
+
+    const emptyState = document.getElementById('ortu-empty-state');
+    const pageContent = document.getElementById('ortu-page-content');
+    const emptyTitle = document.getElementById('ortu-empty-title');
+    const emptyText = document.getElementById('ortu-empty-text');
+    const emptyAction = document.getElementById('ortu-empty-action');
+
+    function tampilkanEmpty({ judul, teks, labelAksi, href }) {
+        if (pageContent) pageContent.hidden = true;
+        if (!emptyState) return;
+        if (emptyTitle) emptyTitle.textContent = judul;
+        if (emptyText) emptyText.textContent = teks;
+        if (emptyAction) {
+            emptyAction.textContent = labelAksi;
+            emptyAction.href = href;
+        }
+        emptyState.hidden = false;
+    }
+
+    function sembunyikanEmpty() {
+        if (emptyState) emptyState.hidden = true;
+        if (pageContent) pageContent.hidden = false;
+    }
+
+    function renderProfil() {
+        const avOrtu = document.getElementById('avatar-ortu');
+        const avAnak = document.getElementById('avatar-anak');
+        if (avOrtu && namaOrtu) avOrtu.textContent = inisial(namaOrtu);
+
+        const greeting = document.getElementById('greeting-parent');
+        if (greeting) greeting.textContent = namaOrtu || 'Bunda';
+
+        const childName = document.getElementById('child-name');
+        const childInline = document.getElementById('child-name-inline');
+        const childAnalysis = document.getElementById('child-name-analysis');
+        const childAge = document.getElementById('child-age');
+        const modalChild = document.getElementById('modal-child-name');
+        const tbValue = document.getElementById('tb-value');
+        const bbValue = document.getElementById('bb-value');
+        const badgeText = document.getElementById('status-badge-text');
+        const badge = document.getElementById('status-badge-header');
+
+        if (!namaAnak) {
+            if (avAnak) avAnak.textContent = '?';
+            if (childName) childName.textContent = 'Belum ada anak';
+            if (childInline) childInline.textContent = 'Si Kecil';
+            if (childAnalysis) childAnalysis.textContent = 'Si Kecil';
+            if (childAge) childAge.textContent = '-';
+            if (modalChild) modalChild.textContent = 'Si Kecil';
+            if (tbValue) tbValue.textContent = '-';
+            if (bbValue) bbValue.textContent = '-';
+            if (badgeText) badgeText.textContent = 'Belum diukur';
+            if (badge) {
+                badge.title = '';
+                const dot = badge.querySelector('.status-dot');
+                if (dot) dot.style.background = '#9ca3af';
+            }
+            return;
+        }
+
+        const namaDepan = namaAnak.split(/\s+/)[0] || namaAnak;
+        if (avAnak) avAnak.textContent = inisial(namaAnak);
+        if (childName) childName.textContent = namaAnak;
+        if (childInline) childInline.textContent = namaDepan;
+        if (childAnalysis) childAnalysis.textContent = namaDepan;
+        if (childAge) childAge.textContent = hitungUmur(tglLahirAnak);
+        if (modalChild) modalChild.textContent = namaDepan;
+        if (tbValue) tbValue.textContent = (tinggi !== undefined && tinggi !== null && tinggi !== '') ? tinggi : '-';
+        if (bbValue) bbValue.textContent = (berat !== undefined && berat !== null && berat !== '') ? berat : '-';
+
+        if (badgeText) badgeText.textContent = labelKategori[kategoriTerakhir] || 'Belum diukur';
+        if (badge) {
+            badge.title = pesanKategori || '';
+            const dot = badge.querySelector('.status-dot');
+            if (dot) {
+                dot.style.background = kategoriTerakhir === 'HIGH_RISK_REFERRAL'
+                    ? '#dc2626'
+                    : (kategoriTerakhir === 'AT_RISK_MONITORING'
+                        ? '#d97706'
+                        : (kategoriTerakhir ? '#16a34a' : '#9ca3af'));
+            }
         }
     }
 
@@ -567,16 +581,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         catatError.style.display = 'block';
     }
 
-    async function anakAktifId() {
-        const tersimpan = sessionStorage.getItem('lastAnakId');
-        if (tersimpan) return tersimpan;
-        const list = await window.NutriApi.anakList();
-        const items = Array.isArray(list) ? list : (list && list.data) || [];
-        if (items.length === 0) return null;
-        sessionStorage.setItem('lastAnakId', items[0].anak_id);
-        return items[0].anak_id;
-    }
-
     // Klik tombol Hitung Makanan Hari Ini -> Buka Pop-Up Kondisi Anak
     if (btnCalculate) {
         btnCalculate.addEventListener('click', () => {
@@ -619,9 +623,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        const anakId = await anakAktifId();
+        const anakId = await window.NutriApi.getActiveAnakId();
         if (!anakId) {
-            tampilGalatCatat('Belum ada data anak. Lengkapi pendaftaran anak terlebih dahulu.');
+            tampilGalatCatat('Belum ada data anak. Tambahkan profil anak terlebih dahulu.');
             return;
         }
 
@@ -862,4 +866,134 @@ document.addEventListener('DOMContentLoaded', async () => {
         catatHasil.style.display = 'block';
         catatHasil.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
+
+    // ==========================================
+    // 8. MUAT & GANTI ANAK AKTIF
+    // ==========================================
+    function resetKontenAnak() {
+        namaAnak = null;
+        tglLahirAnak = null;
+        tinggi = null;
+        berat = null;
+        kategoriTerakhir = null;
+        pesanKategori = null;
+        profilAnak = null;
+        profilAnakId = null;
+
+        if (catatItems) {
+            catatItems = [];
+            gambarUlangTag();
+        }
+        if (catatError) catatError.style.display = 'none';
+        if (catatHasil) {
+            catatHasil.style.display = 'none';
+            catatHasil.innerHTML = '';
+        }
+        tutupSaran();
+        if (resepSelect) resepSelect.value = '';
+        if (resepBahanContainer) resepBahanContainer.style.display = 'none';
+        if (bahanResepList) bahanResepList.innerHTML = '';
+        if (ukurHasil) {
+            ukurHasil.style.display = 'none';
+            ukurHasil.textContent = '';
+        }
+        if (modalKondisi) modalKondisi.style.display = 'none';
+        if (modalAlergi) modalAlergi.style.display = 'none';
+        if (modalUkur) modalUkur.style.display = 'none';
+    }
+
+    async function muatDataAnak(force = true) {
+        const token = ++muatToken;
+        resetKontenAnak();
+
+        if (!(window.NutriApi && window.NutriApi.getToken())) {
+            namaAnak = (legacyAnak && legacyAnak.namaAnak) || null;
+            tglLahirAnak = legacyAnak && legacyAnak.tanggalLahirAnak;
+            tinggi = legacyGrowth && legacyGrowth.tinggiBadan;
+            berat = legacyGrowth && legacyGrowth.beratBadan;
+            renderProfil();
+            if (namaAnak) {
+                sembunyikanEmpty();
+            } else {
+                tampilkanEmpty({
+                    judul: 'Belum ada data anak',
+                    teks: 'Tambahkan profil anak terlebih dahulu agar dashboard dapat menampilkan data pertumbuhan dan asupan gizi.',
+                    labelAksi: 'Tambah Anak',
+                    href: '/anak-saya',
+                });
+            }
+            return;
+        }
+
+        try {
+            const { anak } = await window.NutriApi.getActiveAnak({ force });
+            if (token !== muatToken) return;
+
+            if (!anak) {
+                renderProfil();
+                tampilkanEmpty({
+                    judul: 'Belum ada data anak',
+                    teks: 'Tambahkan profil anak terlebih dahulu agar dashboard dapat menampilkan data pertumbuhan dan asupan gizi.',
+                    labelAksi: 'Tambah Anak',
+                    href: '/anak-saya',
+                });
+                return;
+            }
+
+            const id = String(anak.anak_id || anak.id || '');
+            const [detail, riwayat] = await Promise.all([
+                window.NutriApi.anakDetail(id),
+                window.NutriApi.ukurRiwayat(id).catch(() => []),
+            ]);
+            if (token !== muatToken) return;
+
+            profilAnak = detail;
+            profilAnakId = id;
+            namaAnak = detail.nama || anak.nama || 'Anak';
+            tglLahirAnak = detail.tanggal_lahir || anak.tanggal_lahir || null;
+
+            const arr = Array.isArray(riwayat) ? riwayat : [];
+            if (arr.length > 0) {
+                const terakhir = arr.reduce((a, b) =>
+                    new Date(a.tanggal_ukur) > new Date(b.tanggal_ukur) ? a : b
+                );
+                tinggi = terakhir.tinggi_cm;
+                berat = terakhir.berat_kg;
+                kategoriTerakhir = terakhir.kategori_pemantauan || null;
+                pesanKategori = terakhir.pesan || null;
+            }
+
+            renderProfil();
+            sembunyikanEmpty();
+        } catch (err) {
+            if (token !== muatToken) return;
+            console.warn('Gagal memuat data anak:', err && err.message);
+            renderProfil();
+            tampilkanEmpty({
+                judul: 'Gagal memuat data anak',
+                teks: (err && err.message) || 'Periksa koneksi lalu coba lagi.',
+                labelAksi: 'Muat Ulang',
+                href: window.location.href,
+            });
+        }
+    }
+
+    window.addEventListener('nutri:anak-changed', () => {
+        muatDataAnak(false);
+    });
+
+    (async () => {
+        if (window.NutriApi && window.NutriApi.getToken()) {
+            try {
+                const me = await window.NutriApi.me();
+                if (me && me.nama) {
+                    namaOrtu = me.nama;
+                    renderProfil();
+                }
+            } catch {
+                // abaikan: data anak tetap dicoba dimuat
+            }
+        }
+        await muatDataAnak(true);
+    })();
 });

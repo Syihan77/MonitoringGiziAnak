@@ -6,11 +6,18 @@
  *
  * Diekspos sebagai window.NutriApi agar bisa dipakai skrip inline Blade.
  */
+import { idAnak, resolveActiveAnak, unwrapAnakList } from './anak-utils.js';
+
 (function () {
   const BASE = '/api/v1';
   const K_TOKEN = 'nutrisi_token';
   const K_ROLE = 'nutrisi_role';
   const K_USER_ID = 'nutrisi_user_id';
+  const K_ANAK_AKTIF_PREFIX = 'nutrisi_active_anak_';
+  const EVENT_ANAK_BERUBAH = 'nutri:anak-changed';
+
+  let anakCache = null;
+  let anakCachePromise = null;
 
   class ApiError extends Error {
     constructor(errorCode, message, status, errors) {
@@ -87,6 +94,116 @@
   const put = (path, body) => request('PUT', path, body);
   const del = (path) => request('DELETE', path);
 
+  function kunciAnakAktif() {
+    const userId = localStorage.getItem(K_USER_ID) || 'tamu';
+    return `${K_ANAK_AKTIF_PREFIX}${userId}`;
+  }
+
+  function getStoredActiveAnakId() {
+    const tersimpan = localStorage.getItem(kunciAnakAktif());
+    if (tersimpan) return tersimpan;
+    try {
+      return sessionStorage.getItem('lastAnakId') || null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeStoredActiveAnakId(anakId) {
+    if (anakId) localStorage.setItem(kunciAnakAktif(), anakId);
+    else localStorage.removeItem(kunciAnakAktif());
+    try {
+      if (anakId) sessionStorage.setItem('lastAnakId', anakId);
+      else sessionStorage.removeItem('lastAnakId');
+    } catch {
+      // sessionStorage bisa diblokir; localStorage tetap sumber utama.
+    }
+  }
+
+  function emitAnakChanged(detail) {
+    try {
+      window.dispatchEvent(new CustomEvent(EVENT_ANAK_BERUBAH, { detail }));
+    } catch {
+      // Lingkungan tanpa CustomEvent tidak memengaruhi penyimpanan state.
+    }
+  }
+
+  function invalidateAnakCache() {
+    anakCache = null;
+    anakCachePromise = null;
+  }
+
+  async function getAnakList({ force = false } = {}) {
+    if (anakCache && !force) return anakCache;
+    if (anakCachePromise && !force) return anakCachePromise;
+    anakCachePromise = get('/anak?limit=100')
+      .then((response) => {
+        anakCache = unwrapAnakList(response);
+        return anakCache;
+      })
+      .finally(() => {
+        anakCachePromise = null;
+      });
+    return anakCachePromise;
+  }
+
+  async function getActiveAnak({ force = false } = {}) {
+    const list = await getAnakList({ force });
+    const storedId = getStoredActiveAnakId();
+    const { anak } = resolveActiveAnak(list, storedId);
+    if (anak && idAnak(anak) !== storedId) {
+      writeStoredActiveAnakId(idAnak(anak));
+    }
+    if (!anak && storedId) {
+      writeStoredActiveAnakId(null);
+    }
+    return { anak, list };
+  }
+
+  async function getActiveAnakId() {
+    const { anak } = await getActiveAnak();
+    return anak ? idAnak(anak) : null;
+  }
+
+  function setActiveAnakId(anakId) {
+    const sebelumnya = getStoredActiveAnakId();
+    const baru = anakId ? String(anakId) : null;
+    writeStoredActiveAnakId(baru);
+    if (sebelumnya !== baru) {
+      emitAnakChanged({ anak_id: baru });
+    }
+  }
+
+  function selectActiveAnak(anakId) {
+    setActiveAnakId(anakId);
+  }
+
+  async function anakCreate(payload) {
+    const hasil = await post('/anak', payload);
+    invalidateAnakCache();
+    return hasil;
+  }
+
+  async function anakUpdate(id, payload) {
+    const hasil = await put(`/anak/${id}`, payload);
+    invalidateAnakCache();
+    return hasil;
+  }
+
+  async function anakDelete(id) {
+    const hasil = await del(`/anak/${id}`);
+    invalidateAnakCache();
+    const daftar = await getAnakList({ force: true }).catch(() => []);
+    let active = getStoredActiveAnakId();
+    if (!active || !daftar.some((item) => idAnak(item) === String(active))) {
+      const pengganti = daftar[0] || null;
+      active = pengganti ? idAnak(pengganti) : null;
+      writeStoredActiveAnakId(active);
+    }
+    emitAnakChanged({ anak_id: active, action: 'delete', deleted_id: String(id) });
+    return hasil;
+  }
+
   /**
    * Kirim data onboarding yang tertunda setelah login pasca-verifikasi.
    * Data disimpan di localStorage agar bertahan lintas tab (mis. tautan email).
@@ -108,8 +225,8 @@
 
     // Onboarding server sudah mungkin dimaterialisasi saat login. Cocokkan
     // nama + tanggal lahir agar data lokal lama tidak membuat anak duplikat.
-    const daftar = await get('/anak');
-    const items = Array.isArray(daftar) ? daftar : (daftar && daftar.data) || [];
+    const daftar = await get('/anak?limit=100');
+    const items = unwrapAnakList(daftar);
     const normal = (value) => String(value || '').trim().toLowerCase();
     const cocok = items.find((item) => (
       normal(item.nama) === normal(pending.anak.nama)
@@ -117,7 +234,8 @@
         === String(pending.anak.tanggal_lahir || '').slice(0, 10)
     ));
     if (cocok) {
-      sessionStorage.setItem('lastAnakId', cocok.anak_id);
+      invalidateAnakCache();
+      writeStoredActiveAnakId(cocok.anak_id);
       localStorage.removeItem('pendingOnboarding');
       ['ortuDataStep1', 'anakDataStep2', 'pertumbuhanDataStep3', 'registrationComplete']
         .forEach((k) => sessionStorage.removeItem(k));
@@ -137,7 +255,8 @@
       await window.NutriApi.ukurCreate(anakId, pending.pertumbuhan);
     }
 
-    sessionStorage.setItem('lastAnakId', anakId);
+    invalidateAnakCache();
+    writeStoredActiveAnakId(anakId);
     localStorage.removeItem('pendingOnboarding');
     ['ortuDataStep1', 'anakDataStep2', 'pertumbuhanDataStep3', 'registrationComplete']
       .forEach((k) => sessionStorage.removeItem(k));
@@ -181,9 +300,22 @@
       }
     },
     me: () => get('/me'),
-    anakList: () => get('/anak'),
-    anakCreate: (payload) => post('/anak', payload),
-    anakUpdate: (id, payload) => put(`/anak/${id}`, payload),
+    anakList: (params) => {
+      const query = new URLSearchParams();
+      query.set('limit', String((params && params.limit) || 100));
+      if (params && params.page) query.set('page', String(params.page));
+      return get(`/anak?${query.toString()}`);
+    },
+    getAnakList,
+    getActiveAnak,
+    getActiveAnakId,
+    selectActiveAnak,
+    setActiveAnakId,
+    getStoredActiveAnakId,
+    invalidateAnakCache,
+    anakCreate,
+    anakUpdate,
+    anakDelete,
     anakDetail: (id) => get(`/anak/${id}`),
     ukurCreate: (anakId, payload) => post(`/anak/${anakId}/pertumbuhan`, payload),
     ukurRiwayat: (anakId, params) => {

@@ -119,6 +119,80 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnGenerate = document.getElementById('btn-generate');
   const recommendationsSection = document.getElementById('recommendations-section');
   const menuGrid = document.getElementById('menu-cards-grid');
+  const pageTitle = document.getElementById('ai-page-title');
+  const pageContent = document.getElementById('ortu-page-content');
+  const emptyState = document.getElementById('ortu-empty-state');
+  const emptyTitle = document.getElementById('ortu-empty-title');
+  const emptyText = document.getElementById('ortu-empty-text');
+  const emptyAction = document.getElementById('ortu-empty-action');
+  let muatToken = 0;
+
+  function tampilkanEmpty({ judul, teks, labelAksi, href }) {
+    if (pageContent) pageContent.hidden = true;
+    if (!emptyState) return;
+    if (emptyTitle) emptyTitle.textContent = judul;
+    if (emptyText) emptyText.textContent = teks;
+    if (emptyAction) {
+      emptyAction.textContent = labelAksi;
+      emptyAction.href = href;
+    }
+    emptyState.hidden = false;
+  }
+
+  function sembunyikanEmpty() {
+    if (emptyState) emptyState.hidden = true;
+    if (pageContent) pageContent.hidden = false;
+  }
+
+  function resetRekomendasi() {
+    if (recommendationsSection) recommendationsSection.style.display = 'none';
+    if (menuGrid) menuGrid.innerHTML = '';
+    tutupSaran();
+  }
+
+  async function muatAnakAktif(force = false) {
+    const token = ++muatToken;
+
+    if (!(window.NutriApi && window.NutriApi.getToken())) {
+      const dataAnak = JSON.parse(sessionStorage.getItem('anakDataStep2') || 'null');
+      if (pageTitle && dataAnak && dataAnak.namaAnak) {
+        pageTitle.textContent = `Rencana Makan untuk ${dataAnak.namaAnak}`;
+      }
+      sembunyikanEmpty();
+      return;
+    }
+
+    try {
+      const { anak } = await window.NutriApi.getActiveAnak({ force });
+      if (token !== muatToken) return;
+
+      if (!anak) {
+        if (pageTitle) pageTitle.textContent = 'Rencana Makan Mingguan';
+        resetRekomendasi();
+        tampilkanEmpty({
+          judul: 'Belum ada data anak',
+          teks: 'Tambahkan profil anak terlebih dahulu agar rekomendasi menu dapat disusun sesuai kebutuhan gizi anak.',
+          labelAksi: 'Tambah Anak',
+          href: '/anak-saya',
+        });
+        return;
+      }
+
+      if (pageTitle) {
+        pageTitle.textContent = `Rencana Makan untuk ${anak.nama || 'Anak'}`;
+      }
+      sembunyikanEmpty();
+    } catch (err) {
+      if (token !== muatToken) return;
+      resetRekomendasi();
+      tampilkanEmpty({
+        judul: 'Gagal memuat data anak',
+        teks: (err && err.message) || 'Periksa koneksi lalu coba lagi.',
+        labelAksi: 'Muat Ulang',
+        href: window.location.href,
+      });
+    }
+  }
 
   function tampilkanPesanMenu(pesan, denganGambar = false) {
     if (!menuGrid) return;
@@ -151,16 +225,6 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch {
       return null;
     }
-  }
-
-  async function anakAktifId() {
-    const tersimpan = sessionStorage.getItem('lastAnakId');
-    if (tersimpan) return tersimpan;
-    const list = await window.NutriApi.anakList();
-    const items = Array.isArray(list) ? list : (list && list.data) || [];
-    if (items.length === 0) return null;
-    sessionStorage.setItem('lastAnakId', items[0].anak_id);
-    return items[0].anak_id;
   }
 
   function tampilkanHasilReal(data) {
@@ -236,9 +300,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const ids = (await Promise.all(selectedIngredients.map(resolveBahanId))).filter(Boolean);
       const dilewati = selectedIngredients.length - ids.length;
 
-      const anakId = await anakAktifId();
+      const anakId = await window.NutriApi.getActiveAnakId();
       if (!anakId) {
-        alert('Belum ada data anak. Lengkapi pendaftaran anak terlebih dahulu.');
+        alert('Belum ada data anak. Tambahkan profil anak terlebih dahulu.');
         btnGenerate.innerHTML = originalText;
         btnGenerate.disabled = false;
         return;
@@ -251,6 +315,11 @@ document.addEventListener('DOMContentLoaded', () => {
         bahan_tersedia: ids,
         top_k: 5
       });
+
+      const anakSekarang = await window.NutriApi.getActiveAnakId();
+      if (anakSekarang !== anakId) {
+        return;
+      }
 
       if (dilewati > 0) {
         hasil.saran = (hasil.saran ? hasil.saran + ' ' : '')
@@ -268,6 +337,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  window.addEventListener('nutri:anak-changed', () => {
+    resetRekomendasi();
+    muatAnakAktif(false);
+  });
+
   // 3. Navigation
   const navItems = document.querySelectorAll('.nav-item-ortu');
   navItems.forEach(item => {
@@ -278,5 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   });
+
+  muatAnakAktif(true);
 
 });
