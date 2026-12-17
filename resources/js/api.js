@@ -45,9 +45,15 @@ import { idAnak, resolveActiveAnak, unwrapAnakList } from './anak-utils.js';
     localStorage.removeItem(K_USER_ID);
   }
 
+  function arahkanKeLogin() {
+    if (!window.location.pathname.startsWith('/login')) {
+      window.location.href = '/login';
+    }
+  }
+
   function requireAuth() {
     if (!getToken()) {
-      window.location.href = '/login';
+      arahkanKeLogin();
       throw new ApiError('UNAUTHENTICATED', 'Silakan login terlebih dahulu.', 401);
     }
     return getToken();
@@ -58,16 +64,30 @@ import { idAnak, resolveActiveAnak, unwrapAnakList } from './anak-utils.js';
     const token = getToken();
     if (token) headers.Authorization = `Bearer ${token}`;
 
-    const res = await fetch(BASE + path, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
+    let res;
+    try {
+      res = await fetch(BASE + path, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      throw new ApiError(
+        'NETWORK_ERROR',
+        'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.',
+        0,
+      );
+    }
 
     let json = null;
     try {
       json = await res.json();
     } catch {
+      if (res.status === 401) {
+        clearSession();
+        arahkanKeLogin();
+        throw new ApiError('UNAUTHENTICATED', 'Sesi tidak valid. Silakan login kembali.', 401);
+      }
       throw new ApiError('NETWORK_ERROR', `Respons server tidak valid (HTTP ${res.status}).`, res.status);
     }
 
@@ -79,11 +99,9 @@ import { idAnak, resolveActiveAnak, unwrapAnakList } from './anak-utils.js';
     const message = (json && json.message) || `Terjadi kesalahan (HTTP ${res.status}).`;
 
     // Sesi kedaluwarsa / tidak sah -> buang token, arahkan ke login.
-    if ((code === 'TOKEN_EXPIRED' || code === 'UNAUTHENTICATED') && token) {
+    if (code === 'TOKEN_EXPIRED' || code === 'UNAUTHENTICATED') {
       clearSession();
-      if (!window.location.pathname.startsWith('/login')) {
-        window.location.href = '/login';
-      }
+      arahkanKeLogin();
     }
 
     throw new ApiError(code, message, res.status, json && json.errors);
@@ -134,6 +152,7 @@ import { idAnak, resolveActiveAnak, unwrapAnakList } from './anak-utils.js';
   }
 
   async function getAnakList({ force = false } = {}) {
+    requireAuth();
     if (anakCache && !force) return anakCache;
     if (anakCachePromise && !force) return anakCachePromise;
     anakCachePromise = get('/anak?limit=100')
@@ -269,6 +288,7 @@ import { idAnak, resolveActiveAnak, unwrapAnakList } from './anak-utils.js';
     getToken,
     setSession,
     clearSession,
+    redirectToLogin: arahkanKeLogin,
     requireAuth,
     getRole: () => localStorage.getItem(K_ROLE),
     getUserId: () => localStorage.getItem(K_USER_ID),

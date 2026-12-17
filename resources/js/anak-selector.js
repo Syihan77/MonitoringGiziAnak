@@ -1,4 +1,4 @@
-import { formatUsiaAnak, idAnak } from './anak-utils.js';
+import { adalahGalatSesi, formatUsiaAnak, idAnak } from './anak-utils.js';
 
 (function () {
   const slots = [];
@@ -7,6 +7,7 @@ import { formatUsiaAnak, idAnak } from './anak-utils.js';
     error: null,
     list: [],
     activeId: null,
+    perluLogin: false,
   };
 
   function buat(tag, className, text) {
@@ -94,12 +95,18 @@ import { formatUsiaAnak, idAnak } from './anak-utils.js';
       state.list = Array.isArray(list) ? list : [];
       state.activeId = anak ? idAnak(anak) : null;
     } catch (error) {
+      if (adalahGalatSesi(error)) {
+        state.perluLogin = true;
+        return;
+      }
       state.error = error;
       state.list = [];
       state.activeId = null;
     } finally {
-      state.loading = false;
-      renderSemua();
+      if (!state.perluLogin) {
+        state.loading = false;
+        renderSemua();
+      }
     }
   }
 
@@ -129,6 +136,11 @@ import { formatUsiaAnak, idAnak } from './anak-utils.js';
       state.loading = false;
       state.error = { message: 'API tidak tersedia.' };
       renderSemua();
+      return;
+    }
+
+    if (typeof window.NutriApi.getToken === 'function' && !window.NutriApi.getToken()) {
+      window.location.href = '/login';
       return;
     }
 

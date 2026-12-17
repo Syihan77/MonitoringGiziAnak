@@ -2,6 +2,8 @@
  * Input Orang Tua - Rencana Makan Mingguan
  * File: input-ortu.js
  */
+import { adalahGalatSesi } from './anak-utils.js';
+
 document.addEventListener('DOMContentLoaded', () => {
 
   // 1. Ingredients Selection (katalog TKPI via API + custom)
@@ -154,11 +156,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const token = ++muatToken;
 
     if (!(window.NutriApi && window.NutriApi.getToken())) {
-      const dataAnak = JSON.parse(sessionStorage.getItem('anakDataStep2') || 'null');
-      if (pageTitle && dataAnak && dataAnak.namaAnak) {
-        pageTitle.textContent = `Rencana Makan untuk ${dataAnak.namaAnak}`;
-      }
-      sembunyikanEmpty();
+      window.location.href = '/login';
       return;
     }
 
@@ -184,6 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
       sembunyikanEmpty();
     } catch (err) {
       if (token !== muatToken) return;
+      if (adalahGalatSesi(err)) return;
       resetRekomendasi();
       tampilkanEmpty({
         judul: 'Gagal memuat data anak',

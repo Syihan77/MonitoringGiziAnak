@@ -17,6 +17,14 @@ export function resolveActiveAnak(items, storedId) {
   return { anak: list[0] || null, fallback: Boolean(target) };
 }
 
+export function adalahGalatSesi(error) {
+  if (!error) return false;
+  if (error.error_code === 'INVALID_CREDENTIALS') return false;
+  return error.error_code === 'UNAUTHENTICATED'
+    || error.error_code === 'TOKEN_EXPIRED'
+    || error.status === 401;
+}
+
 export function formatUsiaAnak(usiaBulan) {
   if (usiaBulan === null || usiaBulan === undefined || usiaBulan === '') return '-';
   const total = Number(usiaBulan);

@@ -8,6 +8,7 @@
 
 import { renderPertumbuhan } from './grafik.js';
 import { daftarBulanAnalisis, formatPersentaseAkg, labelStatusGizi, renderCatatanKelengkapanZat } from './gizi-format.js';
+import { adalahGalatSesi } from './anak-utils.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
 
@@ -15,8 +16,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 1. STATE DATA ANAK (sumber utama: API anak aktif)
   // ============================================
   const legacyOrtu = safeParse(sessionStorage.getItem('ortuDataStep1'));
-  const legacyAnak = safeParse(sessionStorage.getItem('anakDataStep2'));
-  const legacyGrowth = safeParse(sessionStorage.getItem('pertumbuhanDataStep3'));
 
   let namaAnak = null;
   let tglLahirAnak = null;
@@ -664,18 +663,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     resetTampilanAnak();
 
     if (!(window.NutriApi && window.NutriApi.getToken())) {
-      if (!legacyAnak) {
-        alert('Silakan lakukan pendaftaran data anak terlebih dahulu.');
-        window.location.href = '/data-ortu';
-        return;
-      }
-      namaAnak = legacyAnak.namaAnak || 'Anak NutriTumbuh';
-      tglLahirAnak = legacyAnak.tanggalLahirAnak;
-      berat = legacyGrowth && legacyGrowth.beratBadan;
-      tinggi = legacyGrowth && legacyGrowth.tinggiBadan;
-      renderProfilAnak();
-      renderKonsumsiTimeline([]);
-      sembunyikanEmpty();
+      window.location.href = '/login';
       return;
     }
 
@@ -736,6 +724,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ]);
     } catch (err) {
       if (token !== muatToken) return;
+      if (adalahGalatSesi(err)) return;
       console.warn('Gagal memuat data anak:', err && err.message);
       renderProfilAnak();
       renderGrafikPertumbuhan();

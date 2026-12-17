@@ -4,6 +4,7 @@ import {
     PESAN_TANPA_CATATAN,
     tidakAdaCatatanMakan,
 } from './gizi-format.js';
+import { adalahGalatSesi } from './anak-utils.js';
 
 /**
  * Dashboard Orang Tua - Dynamic Controller (SKPL v2.0 - 2-Tab & Modal Kondisi Anak)
@@ -14,8 +15,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 1. STATE DATA USER DAN ANAK AKTIF
     // ==========================================
     const legacyOrtu = safeParse(sessionStorage.getItem('ortuDataStep1'));
-    const legacyAnak = safeParse(sessionStorage.getItem('anakDataStep2'));
-    const legacyGrowth = safeParse(sessionStorage.getItem('pertumbuhanDataStep3'));
 
     let namaOrtu = legacyOrtu && legacyOrtu.namaLengkap;
     let namaAnak = null;
@@ -907,21 +906,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         resetKontenAnak();
 
         if (!(window.NutriApi && window.NutriApi.getToken())) {
-            namaAnak = (legacyAnak && legacyAnak.namaAnak) || null;
-            tglLahirAnak = legacyAnak && legacyAnak.tanggalLahirAnak;
-            tinggi = legacyGrowth && legacyGrowth.tinggiBadan;
-            berat = legacyGrowth && legacyGrowth.beratBadan;
-            renderProfil();
-            if (namaAnak) {
-                sembunyikanEmpty();
-            } else {
-                tampilkanEmpty({
-                    judul: 'Belum ada data anak',
-                    teks: 'Tambahkan profil anak terlebih dahulu agar dashboard dapat menampilkan data pertumbuhan dan asupan gizi.',
-                    labelAksi: 'Tambah Anak',
-                    href: '/anak-saya',
-                });
-            }
+            window.location.href = '/login';
             return;
         }
 
@@ -967,6 +952,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             sembunyikanEmpty();
         } catch (err) {
             if (token !== muatToken) return;
+            if (adalahGalatSesi(err)) return;
             console.warn('Gagal memuat data anak:', err && err.message);
             renderProfil();
             tampilkanEmpty({

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  adalahGalatSesi,
   formatTanggalIndonesia,
   formatUsiaAnak,
   idAnak,
@@ -44,6 +45,14 @@ test('resolveActiveAnak memakai anak pertama bila belum ada pilihan', () => {
 test('idAnak mendukung field anak_id dan id', () => {
   assert.equal(idAnak({ anak_id: 'uuid-1' }), 'uuid-1');
   assert.equal(idAnak({ id: 'uuid-2' }), 'uuid-2');
+});
+
+test('adalahGalatSesi membedakan sesi tidak sah dari galat lain', () => {
+  assert.equal(adalahGalatSesi({ status: 401, error_code: 'UNAUTHENTICATED' }), true);
+  assert.equal(adalahGalatSesi({ status: 401, error_code: 'TOKEN_EXPIRED' }), true);
+  assert.equal(adalahGalatSesi({ status: 401, error_code: 'INVALID_CREDENTIALS' }), false);
+  assert.equal(adalahGalatSesi({ status: 0, error_code: 'NETWORK_ERROR' }), false);
+  assert.equal(adalahGalatSesi(null), false);
 });
 
 test('formatUsiaAnak menampilkan tahun dan bulan', () => {

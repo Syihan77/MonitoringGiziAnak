@@ -1,4 +1,5 @@
 import {
+  adalahGalatSesi,
   formatTanggalIndonesia,
   formatUsiaAnak,
   idAnak,
@@ -205,6 +206,7 @@ document.addEventListener('DOMContentLoaded', () => {
       loadingEl.hidden = true;
       renderDaftar();
     } catch (err) {
+      if (adalahGalatSesi(err)) return;
       tampilkanError(err);
     }
   }
