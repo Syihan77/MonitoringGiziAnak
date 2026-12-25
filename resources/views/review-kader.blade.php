@@ -176,7 +176,7 @@
 
             // Akun mungkin sudah dibuat pada percobaan sebelumnya.
             try {
-              await window.NutriApi.login(email, password);
+              await window.NutriApi.login(email, password, 'kader');
             } catch (loginErr) {
               if (loginErr && loginErr.error_code === 'EMAIL_NOT_VERIFIED') {
                 keHalamanVerifikasi();

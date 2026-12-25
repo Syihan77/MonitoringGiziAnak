@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use App\Rules\UsiaAnakMaksimal;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -13,6 +14,13 @@ class RegisterRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => User::normalizeEmail($this->input('email'))]);
+        }
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -20,7 +28,26 @@ class RegisterRequest extends FormRequest
     {
         return [
             'nama' => ['required', 'string', 'max:100'],
-            'email' => ['required', 'email:rfc', 'max:100', 'unique:users,email'],
+            'email' => [
+                'required',
+                'email:rfc',
+                'max:100',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $role = $this->input('role');
+                    if (! is_string($role) || ! is_string($value)) {
+                        return;
+                    }
+
+                    $exists = User::query()
+                        ->where('role', $role)
+                        ->whereNormalizedEmail($value)
+                        ->exists();
+
+                    if ($exists) {
+                        $fail('Email sudah digunakan.');
+                    }
+                },
+            ],
             'password' => ['required', 'string', 'min:8', 'regex:/^(?=.*[A-Za-z])(?=.*\d).+$/'],
             'role' => ['required', 'in:orang_tua,kader'],
             // SKPL §5.4.3: wilayah wajib apabila role=kader; harus terdaftar

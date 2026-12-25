@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 
 class LoginRequest extends FormRequest
@@ -9,6 +10,13 @@ class LoginRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('email'))) {
+            $this->merge(['email' => User::normalizeEmail($this->input('email'))]);
+        }
     }
 
     /**
@@ -19,6 +27,7 @@ class LoginRequest extends FormRequest
         return [
             'email' => ['required', 'email:rfc', 'max:100'],
             'password' => ['required', 'string'],
+            'role' => ['sometimes', 'nullable', 'in:orang_tua,kader,admin'],
         ];
     }
 }

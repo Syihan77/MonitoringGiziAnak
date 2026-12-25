@@ -31,18 +31,26 @@ untuk endpoint daftar; timestamp ISO-8601 UTC (`config/app.php` timezone UTC).
 ## 3. Endpoint
 
 ### Auth (SKPL-F-01/F-02)
-- `POST /auth/register` → 201 `{user_id, role}`. Body: `nama, email (unik),
-  password (min 8, huruf+angka), role (orang_tua|kader), wilayah_posyandu
-  (wajib jika kader + harus terdaftar di master wilayahs), no_telp?, consent_approved`.
+- `POST /auth/register` → 201 `{user_id, role}`. Body: `nama, email (unik per role;
+  dinormalisasi trim+lowercase), password (min 8, huruf+angka), role
+  (orang_tua|kader), wilayah_posyandu (wajib jika kader + harus terdaftar di
+  master wilayahs), no_telp?, consent_approved`.
 - `POST /auth/login` → 200 `{token, role, user_id}`.
 - `POST /auth/forgot-password` → 200 selalu dengan pesan generik; body `{email}`.
   Email yang tidak terdaftar mendapat respons yang sama. 429 bila batas per
-  IP/akun terlampaui. Token disimpan sebagai hash di `password_reset_tokens`,
-  berlaku 60 menit (dapat diatur lewat env), dan hanya bisa dipakai sekali.
+  IP/akun terlampaui. Email dinormalisasi trim+lowercase. Jika beberapa akun
+  memakai email sama, satu notifikasi dikirim dan reset berlaku untuk seluruh
+  akun dengan email tersebut. Token disimpan sebagai hash di
+  `password_reset_tokens`, berlaku 60 menit (dapat diatur lewat env), dan hanya
+  bisa dipakai sekali.
 - `POST /auth/reset-password` → 200; body `{email, token, password,
   password_confirmation}`. Aturan password sama dengan registrasi. Token
   kedaluwarsa/tidak valid/sudah dipakai → 400 `INVALID_RESET_TOKEN`. Reset
-  berhasil mencabut seluruh token Sanctum dan sesi DB pengguna.
+  berhasil memperbarui seluruh akun dengan email sama dan mencabut seluruh token
+  Sanctum serta sesi DB akun-akun tersebut.
+- `POST /auth/email/verification-notification` → 200 generik; body `{email}`.
+  Email dinormalisasi trim+lowercase dan tautan dikirim ke semua akun belum
+  terverifikasi dengan email tersebut.
 - Halaman web: `/forgot-password` dan `/reset-password/{token}` (nama route
   `password.reset`).
 - `POST /auth/logout`, `GET /me` (auth).

@@ -295,7 +295,7 @@
 
             // Akun mungkin sudah dibuat pada percobaan sebelumnya.
             try {
-              await window.NutriApi.login(email, regAkun.password);
+              await window.NutriApi.login(email, regAkun.password, 'orang_tua');
             } catch (loginErr) {
               if (loginErr && loginErr.error_code === 'EMAIL_NOT_VERIFIED') {
                 keHalamanVerifikasi({ simpanPending: true });

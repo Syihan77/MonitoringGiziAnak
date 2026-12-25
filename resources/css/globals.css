@@ -64,6 +64,10 @@ a {
 .profile-popover-list dd { margin: 0; font-size: 13px; line-height: 1.4; color: #111827; overflow-wrap: anywhere; }
 .profile-popover-link { display: block; margin-top: 12px; padding: 10px 12px; border: 1px solid #bbf7d0; border-radius: 10px; background: #f0fdf4; color: #0b7a3e; font-size: 13px; font-weight: 700; text-align: center; text-decoration: none; }
 .profile-popover-link:hover { background: #dcfce7; }
+.btn-role-switch { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 14px; border: 1px solid #bbf7d0; border-radius: 999px; background: #f0fdf4; color: #0b7a3e; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.btn-role-switch:hover { background: #dcfce7; border-color: #86efac; }
+.btn-role-switch:disabled { opacity: .6; cursor: default; }
+@media (max-width: 640px) { .btn-role-switch { height: 36px; padding: 0 10px; font-size: 11px; } }
 
 @media (max-width: 640px) {
   .profile-popover { right: -4px; width: min(300px, calc(100vw - 24px)); }

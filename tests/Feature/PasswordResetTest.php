@@ -193,6 +193,109 @@ class PasswordResetTest extends TestCase
             ->assertJsonPath('error_code', 'INVALID_RESET_TOKEN');
     }
 
+    public function test_forgot_password_email_duplikat_mengirim_satu_notifikasi_dan_reset_semua_akun(): void
+    {
+        Notification::fake();
+
+        $parent = User::factory()->create([
+            'email' => 'ratna@example.com',
+            'password' => 'Lama12345',
+        ]);
+        $kader = User::factory()->kader()->create([
+            'email' => 'ratna@example.com',
+            'password' => 'Lama12345',
+        ]);
+
+        $parent->createToken('api', ['*'], now()->addHours(24));
+        $kader->createToken('api', ['*'], now()->addHours(24));
+
+        DB::table('sessions')->insert([
+            [
+                'id' => 'sesi-ortu',
+                'user_id' => $parent->id,
+                'ip_address' => '127.0.0.1',
+                'user_agent' => 'test',
+                'payload' => '',
+                'last_activity' => now()->timestamp,
+            ],
+            [
+                'id' => 'sesi-kader',
+                'user_id' => $kader->id,
+                'ip_address' => '127.0.0.1',
+                'user_agent' => 'test',
+                'payload' => '',
+                'last_activity' => now()->timestamp,
+            ],
+        ]);
+
+        $this->requestReset(' RATNA@Example.com ')->assertOk();
+
+        Notification::assertSentTimes(ResetPassword::class, 1);
+        $notification = Notification::sent($parent, ResetPassword::class)
+            ->merge(Notification::sent($kader, ResetPassword::class))
+            ->first();
+        $this->assertNotNull($notification);
+
+        $raw = (string) $notification->token;
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => 'ratna@example.com']);
+
+        $this->postJson(
+            '/api/v1/auth/reset-password',
+            $this->resetPayload('RATNA@EXAMPLE.COM', $raw),
+        )
+            ->assertOk()
+            ->assertJsonPath('message', 'Kata sandi berhasil diperbarui. Silakan masuk kembali.');
+
+        $this->assertTrue(Hash::check('Baru12345', $parent->fresh()->password));
+        $this->assertTrue(Hash::check('Baru12345', $kader->fresh()->password));
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+        $this->assertDatabaseCount('sessions', 0);
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+        $this->assertSame(2, DB::table('audit_logs')->where('aksi', 'reset_password')->count());
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'ratna@example.com',
+            'password' => 'Baru12345',
+            'role' => 'orang_tua',
+        ])->assertOk();
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'ratna@example.com',
+            'password' => 'Baru12345',
+            'role' => 'kader',
+        ])->assertOk();
+    }
+
+    public function test_forgot_dan_reset_password_menormalisasi_email_lama_uppercase(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create([
+            'email' => 'Ratna@Example.COM',
+            'password' => 'Rahasia123',
+        ]);
+
+        $this->requestReset(' ratna@example.com ')
+            ->assertOk()
+            ->assertJsonPath('message', self::GENERIC_MESSAGE);
+
+        Notification::assertSentTo($user, ResetPassword::class);
+        $raw = $this->captureToken($user);
+
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => 'ratna@example.com']);
+
+        $this->postJson(
+            '/api/v1/auth/reset-password',
+            $this->resetPayload(' RATNA@Example.com ', $raw),
+        )->assertOk();
+
+        $this->assertTrue(Hash::check('Baru12345', $user->fresh()->password));
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'RATNA@EXAMPLE.COM',
+            'password' => 'Baru12345',
+        ])->assertOk();
+    }
+
     public function test_forgot_password_dibatasi_per_akun(): void
     {
         Notification::fake();

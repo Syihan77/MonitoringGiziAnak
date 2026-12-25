@@ -9,20 +9,24 @@ use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\ResetPasswordRequest;
 use App\Models\User;
 use App\Services\OnboardingService;
+use App\Services\PasswordResetService;
+use App\Services\RoleSwitchService;
 use App\Support\ApiResponse;
 use App\Support\AuditLogger;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 use Throwable;
 
 class AuthController extends Controller
 {
-    public function __construct(private readonly OnboardingService $onboarding) {}
+    public function __construct(
+        private readonly OnboardingService $onboarding,
+        private readonly RoleSwitchService $roleSwitch,
+        private readonly PasswordResetService $passwordReset,
+    ) {}
 
     /**
      * SKPL-F-01: registrasi akun orang tua / kader.
@@ -80,10 +84,18 @@ class AuthController extends Controller
      */
     public function login(LoginRequest $request): JsonResponse
     {
-        $user = User::where('email', $request->string('email')->toString())->first();
+        $email = User::normalizeEmail($request->string('email')->toString());
+        $password = $request->string('password')->toString();
+        $role = $request->input('role');
 
-        if ($user === null || ! Hash::check($request->string('password')->toString(), $user->password)) {
-            AuditLogger::log(null, 'login_gagal', ['email' => $request->string('email')->toString()]);
+        $user = $this->roleSwitch->findAccountForLogin(
+            $email,
+            $password,
+            is_string($role) && $role !== '' ? $role : null,
+        );
+
+        if ($user === null) {
+            AuditLogger::log(null, 'login_gagal', ['email' => $email]);
 
             return ApiResponse::error(
                 'INVALID_CREDENTIALS',
@@ -110,7 +122,14 @@ class AuthController extends Controller
             report($e);
         }
 
-        $token = $user->createToken('api', ['*'], now()->addHours(24));
+        $switchTarget = $this->roleSwitch->findAlternateForLogin($user, $password);
+        $abilities = ['*'];
+
+        if ($switchTarget !== null) {
+            $abilities[] = $this->roleSwitch->switchAbility($switchTarget);
+        }
+
+        $token = $user->createToken('api', $abilities, now()->addHours(24));
 
         AuditLogger::log($user, 'login');
 
@@ -119,8 +138,99 @@ class AuthController extends Controller
                 'token' => $token->plainTextToken,
                 'role' => $user->role,
                 'user_id' => $user->id,
+                'can_switch_role' => $switchTarget !== null,
+                'switch_role' => $switchTarget?->role,
             ],
             'Login berhasil',
+        );
+    }
+
+    /**
+     * Berpindah peran tanpa login ulang hanya jika token membawa bukti
+     * verifikasi akun lain dengan email sama, role target, terverifikasi,
+     * dan password yang sama saat login.
+     */
+    public function switchRole(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'role' => ['required', 'in:orang_tua,kader'],
+        ]);
+
+        $user = $request->user();
+        $targetRole = (string) $validated['role'];
+
+        if (! $this->roleSwitch->isSwitchableRole($user->role)) {
+            return ApiResponse::error(
+                'FORBIDDEN_RESOURCE',
+                'Akses peran tersebut tidak tersedia untuk akun ini.',
+                403,
+            );
+        }
+
+        $currentToken = $user->currentAccessToken();
+
+        if (! $currentToken instanceof PersonalAccessToken) {
+            return ApiResponse::error(
+                'FORBIDDEN_RESOURCE',
+                'Akses peran tersebut tidak tersedia untuk akun ini.',
+                403,
+            );
+        }
+
+        $rotated = DB::transaction(function () use ($user, $currentToken, $targetRole): ?array {
+            $lockedToken = PersonalAccessToken::query()
+                ->whereKey($currentToken->getKey())
+                ->where('tokenable_type', $user->getMorphClass())
+                ->where('tokenable_id', $user->getKey())
+                ->lockForUpdate()
+                ->first();
+
+            if ($lockedToken === null) {
+                return null;
+            }
+
+            $target = $this->roleSwitch->switchTargetForToken($user, $lockedToken, $targetRole);
+
+            if ($target === null) {
+                return null;
+            }
+
+            $newToken = $target->createToken(
+                'api',
+                ['*', $this->roleSwitch->switchAbility($user)],
+                now()->addHours(24),
+            );
+
+            $lockedToken->delete();
+
+            AuditLogger::log($target, 'switch_role', [
+                'dari_user_id' => $user->id,
+                'dari_role' => $user->role,
+                'ke_role' => $target->role,
+            ]);
+
+            return [$target, $newToken];
+        });
+
+        if ($rotated === null) {
+            return ApiResponse::error(
+                'FORBIDDEN_RESOURCE',
+                'Akses peran tersebut tidak tersedia untuk akun ini.',
+                403,
+            );
+        }
+
+        [$target, $newToken] = $rotated;
+
+        return ApiResponse::success(
+            [
+                'token' => $newToken->plainTextToken,
+                'role' => $target->role,
+                'user_id' => $target->id,
+                'can_switch_role' => true,
+                'switch_role' => $user->role,
+            ],
+            'Berpindah peran berhasil',
         );
     }
 
@@ -133,9 +243,9 @@ class AuthController extends Controller
             'email' => ['required', 'email:rfc', 'max:100'],
         ]);
 
-        $email = (string) $validated['email'];
+        $email = User::normalizeEmail((string) $validated['email']);
         $ipKey = 'verification-resend:ip:'.$request->ip();
-        $accountKey = 'verification-resend:account:'.Str::lower($email);
+        $accountKey = 'verification-resend:account:'.$email;
 
         $ipLimit = (int) config('auth.verification.resend_ip_limit', 5);
         $accountLimit = (int) config('auth.verification.resend_account_limit', 3);
@@ -152,9 +262,14 @@ class AuthController extends Controller
         RateLimiter::hit($ipKey, (int) config('auth.verification.resend_ip_decay', 60));
         RateLimiter::hit($accountKey, (int) config('auth.verification.resend_account_decay', 900));
 
-        $user = User::where('email', $email)->first();
+        $users = User::query()
+            ->whereNormalizedEmail($email)
+            ->whereNull('email_verified_at')
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get();
 
-        if ($user !== null && ! $user->hasVerifiedEmail()) {
+        foreach ($users as $user) {
             try {
                 $user->sendEmailVerificationNotification();
             } catch (Throwable $e) {
@@ -177,7 +292,7 @@ class AuthController extends Controller
     {
         $email = $request->string('email')->toString();
         $ipKey = 'forgot-password:ip:'.$request->ip();
-        $accountKey = 'forgot-password:account:'.Str::lower($email);
+        $accountKey = 'forgot-password:account:'.$email;
 
         $ipLimit = (int) config('auth.passwords.users.reset_ip_limit', 5);
         $accountLimit = (int) config('auth.passwords.users.reset_account_limit', 3);
@@ -194,13 +309,25 @@ class AuthController extends Controller
         RateLimiter::hit($ipKey, (int) config('auth.passwords.users.reset_ip_decay', 60));
         RateLimiter::hit($accountKey, (int) config('auth.passwords.users.reset_account_decay', 900));
 
+        $users = [];
+
         try {
-            Password::sendResetLink(['email' => $email]);
+            $users = $this->passwordReset->send($email);
         } catch (Throwable $e) {
             report($e);
         }
 
-        AuditLogger::log(User::where('email', $email)->first(), 'reset_password_request');
+        if ($users === []) {
+            $users = User::query()->whereNormalizedEmail($email)->get()->all();
+        }
+
+        if ($users === []) {
+            AuditLogger::log(null, 'reset_password_request');
+        }
+
+        foreach ($users as $user) {
+            AuditLogger::log($user, 'reset_password_request');
+        }
 
         return ApiResponse::success(
             [],
@@ -209,26 +336,22 @@ class AuthController extends Controller
     }
 
     /**
-     * Selesaikan reset; token dihapus broker setelah berhasil.
+     * Selesaikan reset untuk seluruh akun dengan email yang sama.
      */
     public function resetPassword(ResetPasswordRequest $request): JsonResponse
     {
-        $status = Password::reset(
-            $request->only('email', 'password', 'password_confirmation', 'token'),
-            function (User $user, string $password): void {
-                $user->forceFill([
-                    'password' => $password,
-                    'remember_token' => Str::random(60),
-                ])->save();
-
-                $user->tokens()->delete();
-                DB::table('sessions')->where('user_id', $user->id)->delete();
-
-                AuditLogger::log($user, 'reset_password');
-            },
+        $data = $request->validated();
+        $users = $this->passwordReset->reset(
+            (string) $data['email'],
+            (string) $data['token'],
+            (string) $data['password'],
         );
 
-        if ($status === Password::PASSWORD_RESET) {
+        if ($users !== []) {
+            foreach ($users as $user) {
+                AuditLogger::log($user, 'reset_password');
+            }
+
             return ApiResponse::success(
                 [],
                 'Kata sandi berhasil diperbarui. Silakan masuk kembali.',
@@ -255,6 +378,10 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         $user = $request->user();
+        $switchTarget = $this->roleSwitch->switchTargetForToken(
+            $user,
+            $user->currentAccessToken(),
+        );
 
         return ApiResponse::success(
             [
@@ -264,6 +391,8 @@ class AuthController extends Controller
                 'role' => $user->role,
                 'wilayah_posyandu' => $user->wilayah_posyandu,
                 'no_telp' => $user->no_telp,
+                'can_switch_role' => $switchTarget !== null,
+                'switch_role' => $switchTarget?->role,
             ],
             'Profil pengguna',
         );

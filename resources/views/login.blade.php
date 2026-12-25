@@ -28,6 +28,16 @@
 </div>
 </header>
 <form class="form" id="login-form" action="" method="post" novalidate>
+<fieldset class="email-field" style="border:0;padding:0;margin:0;">
+<div class="div">
+<label class="label">Masuk sebagai</label>
+</div>
+<div class="div" style="display:flex;gap:12px;" role="group" aria-label="Pilih peran masuk">
+<button type="button" class="role-login-option" data-login-role="orang_tua" aria-pressed="false" style="flex:1;height:44px;border-radius:8px;border:1px solid #ccd6cb;background:#f6fbf3;color:#000;font-weight:600;cursor:pointer;">Orang Tua</button>
+<button type="button" class="role-login-option" data-login-role="kader" aria-pressed="false" style="flex:1;height:44px;border-radius:8px;border:1px solid #ccd6cb;background:#f6fbf3;color:#000;font-weight:600;cursor:pointer;">Kader</button>
+</div>
+<input type="hidden" id="login-role" name="role" value="">
+</fieldset>
 <div class="email-field">
 <div class="div">
 <label class="label" for="input-1">Email atau No. Telepon</label>
@@ -143,7 +153,28 @@ const passwordInput = document.getElementById("password");
     const resendBox = document.getElementById("login-resend");
     const btnResend = document.getElementById("btn-resend-verification");
     const resendStatus = document.getElementById("login-resend-status");
+    const loginRoleInput = document.getElementById("login-role");
+    const loginRoleButtons = document.querySelectorAll(".role-login-option");
     let emailBelumVerifikasi = "";
+
+    loginRoleButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        const aktif = button.getAttribute("aria-pressed") === "true";
+        loginRoleButtons.forEach((other) => {
+          other.setAttribute("aria-pressed", "false");
+          other.style.borderColor = "#ccd6cb";
+          other.style.background = "#f6fbf3";
+        });
+        if (aktif) {
+          loginRoleInput.value = "";
+          return;
+        }
+        button.setAttribute("aria-pressed", "true");
+        button.style.borderColor = "#0b7a3e";
+        button.style.background = "#dcfce7";
+        loginRoleInput.value = button.dataset.loginRole;
+      });
+    });
 
     btnResend.addEventListener("click", async () => {
       const email = (emailBelumVerifikasi || document.getElementById("input-1").value.trim());
@@ -200,7 +231,7 @@ const passwordInput = document.getElementById("password");
       btnMasuk.disabled = true;
 
       try {
-        const data = await window.NutriApi.login(email, password);
+        const data = await window.NutriApi.login(email, password, loginRoleInput.value || undefined);
 
         // Simpan data onboarding yang tertunda (jika ada) dengan token yang baru.
         try {
@@ -217,7 +248,7 @@ const passwordInput = document.getElementById("password");
           emailBelumVerifikasi = email;
           resendBox.style.display = "block";
         } else if (err && err.error_code === "INVALID_CREDENTIALS") {
-          loginError.textContent = "Email atau kata sandi salah.";
+          loginError.textContent = "Email atau kata sandi salah, atau peran yang dipilih tidak sesuai.";
         } else if (err && err.error_code === "VALIDATION_ERROR") {
           loginError.textContent = "Periksa kembali format email dan kata sandi.";
         } else {

@@ -122,10 +122,73 @@
     popover.addEventListener('click', (event) => event.stopPropagation());
   }
 
+  function labelPeran(role) {
+    return role === 'kader' ? 'Masuk sebagai Kader' : 'Masuk sebagai Orang Tua';
+  }
+
+  function pasangTombolPeran(container, data) {
+    if (container.querySelector('.btn-role-switch')) return;
+
+    const targetRole = data && data.can_switch_role ? data.switch_role : null;
+    if (!targetRole || targetRole === data.role || !['orang_tua', 'kader'].includes(targetRole)) {
+      return;
+    }
+
+    const tombol = document.createElement('button');
+    tombol.type = 'button';
+    tombol.className = 'btn-role-switch';
+    tombol.textContent = labelPeran(targetRole);
+    tombol.dataset.switchRole = targetRole;
+
+    tombol.addEventListener('click', async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (!window.NutriApi || typeof window.NutriApi.switchRole !== 'function') return;
+
+      const teksAwal = tombol.textContent;
+      tombol.disabled = true;
+      tombol.textContent = 'Memindahkan...';
+
+      try {
+        const hasil = await window.NutriApi.switchRole(targetRole);
+        if (hasil && hasil.role === 'kader') window.location.href = '/db-kader';
+        else if (hasil && hasil.role === 'orang_tua') window.location.href = '/db-ortu';
+        else window.location.href = '/login';
+      } catch (error) {
+        tombol.disabled = false;
+        tombol.textContent = teksAwal;
+        window.alert((error && error.message) || 'Gagal berpindah peran.');
+      }
+    });
+
+    const logout = container.querySelector('[data-logout]');
+    if (logout && logout.parentElement === container) {
+      container.insertBefore(tombol, logout);
+    } else {
+      container.appendChild(tombol);
+    }
+  }
+
+  async function initRoleSwitch() {
+    const containers = Array.from(document.querySelectorAll('.profile-account'));
+    if (!containers.length) return;
+    if (!window.NutriApi || typeof window.NutriApi.me !== 'function') return;
+
+    try {
+      const data = await window.NutriApi.me();
+      containers.forEach((container) => pasangTombolPeran(container, data));
+    } catch {
+      // Profil gagal dimuat: tombol perpindahan peran tidak ditampilkan.
+    }
+  }
+
   function init() {
     document.querySelectorAll('[data-profile-trigger]').forEach((trigger, index) => {
       bindTrigger(trigger, index);
     });
+
+    initRoleSwitch();
 
     document.addEventListener('click', () => {
       document.querySelectorAll('.profile-popover').forEach((popover) => {

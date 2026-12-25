@@ -3,11 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable implements MustVerifyEmail
@@ -51,6 +53,16 @@ class User extends Authenticatable implements MustVerifyEmail
             'consent_approved' => 'boolean',
             'email_verified_at' => 'datetime',
         ];
+    }
+
+    public static function normalizeEmail(string $email): string
+    {
+        return Str::lower(trim($email));
+    }
+
+    public function scopeWhereNormalizedEmail(Builder $query, string $email): Builder
+    {
+        return $query->whereRaw('LOWER(TRIM(email)) = ?', [self::normalizeEmail($email)]);
     }
 
     public function isOrangTua(): bool

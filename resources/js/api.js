@@ -302,8 +302,15 @@ import { idAnak, resolveActiveAnak, unwrapAnakList } from './anak-utils.js';
     flushPendingOnboarding,
     forgotPassword: (email) => post('/auth/forgot-password', { email }),
     resetPassword: (payload) => post('/auth/reset-password', payload),
-    login: async (email, password) => {
-      const data = await post('/auth/login', { email, password });
+    login: async (email, password, role) => {
+      const payload = { email, password };
+      if (role) payload.role = role;
+      const data = await post('/auth/login', payload);
+      setSession(data);
+      return data;
+    },
+    switchRole: async (role) => {
+      const data = await post('/auth/switch-role', { role });
       setSession(data);
       return data;
     },

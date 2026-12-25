@@ -298,6 +298,44 @@ class EmailVerificationTest extends TestCase
         Notification::assertNotSentTo($user, VerifyEmail::class);
     }
 
+    public function test_resend_email_duplikat_mengirim_hanya_akun_belum_terverifikasi(): void
+    {
+        Notification::fake();
+        $parent = User::factory()->create(['email' => 'ratna@example.com']);
+        $kader = User::factory()->kader()->unverified()->create([
+            'email' => 'Ratna@Example.COM',
+        ]);
+
+        $this->postJson('/api/v1/auth/email/verification-notification', [
+            'email' => ' RATNA@example.com ',
+        ])
+            ->assertOk()
+            ->assertJsonPath('message', self::GENERIC_MESSAGE);
+
+        Notification::assertSentTo($kader, VerifyEmail::class);
+        Notification::assertNotSentTo($parent, VerifyEmail::class);
+        Notification::assertSentTimes(VerifyEmail::class, 1);
+    }
+
+    public function test_resend_email_duplikat_mengirim_ke_semua_akun_belum_terverifikasi(): void
+    {
+        Notification::fake();
+        $parent = User::factory()->unverified()->create(['email' => 'ratna@example.com']);
+        $kader = User::factory()->kader()->unverified()->create([
+            'email' => 'ratna@example.com',
+        ]);
+
+        $this->postJson('/api/v1/auth/email/verification-notification', [
+            'email' => 'RATNA@EXAMPLE.COM',
+        ])
+            ->assertOk()
+            ->assertJsonPath('message', self::GENERIC_MESSAGE);
+
+        Notification::assertSentTo($parent, VerifyEmail::class);
+        Notification::assertSentTo($kader, VerifyEmail::class);
+        Notification::assertSentTimes(VerifyEmail::class, 2);
+    }
+
     public function test_resend_rate_limit_429(): void
     {
         Notification::fake();
