@@ -10,131 +10,110 @@
 </head>
 <body>
 <main class="login" aria-labelledby="page-title">
-<div class="rectangle" aria-hidden="true"></div>
-<section class="container" aria-label="Form masuk NutriTumbuh">
-<img
-        class="whatsapp-image"
-        src="/img/NutrisiTumbuh-Logo.png"
-        alt="Logo NutriTumbuh"
-        width="449"
-        height="170"
-      >
-<header class="desktop-welcome">
-<div class="div">
-<h1 class="text-wrapper" id="page-title">Selamat Datang</h1>
-</div>
-<div class="div">
-<p class="p">Silakan masuk ke akun NutriTumbuh Anda.</p>
-</div>
-</header>
-<form class="form" id="login-form" action="" method="post" novalidate>
-<fieldset class="email-field" style="border:0;padding:0;margin:0;">
-<div class="div">
-<label class="label">Masuk sebagai</label>
-</div>
-<div class="div" style="display:flex;gap:12px;" role="group" aria-label="Pilih peran masuk">
-<button type="button" class="role-login-option" data-login-role="orang_tua" aria-pressed="false" style="flex:1;height:44px;border-radius:8px;border:1px solid #ccd6cb;background:#f6fbf3;color:#000;font-weight:600;cursor:pointer;">Orang Tua</button>
-<button type="button" class="role-login-option" data-login-role="kader" aria-pressed="false" style="flex:1;height:44px;border-radius:8px;border:1px solid #ccd6cb;background:#f6fbf3;color:#000;font-weight:600;cursor:pointer;">Kader</button>
-</div>
-<input type="hidden" id="login-role" name="role" value="">
-</fieldset>
-<div class="email-field">
-<div class="div">
-<label class="label" for="input-1">Email atau No. Telepon</label>
-</div>
-<div class="div">
-<div class="input">
-<input
-                class="container-2"
-                placeholder="contoh@email.com"
-                type="email"
-                id="input-1"
-                name="email"
-                autocomplete="username"
-                required
-              >
-</div>
-<div class="icon-wrapper" aria-hidden="true">
-<img class="icon" src="/img/Email.png" alt="" width="20" height="16">
-</div>
-</div>
-</div>
-<div class="password-field">
-<div class="container-3">
-<div class="div-wrapper">
-<label class="text" for="password">Kata Sandi</label>
-</div>
-<div class="div-wrapper">
-<a class="text-2" href="/forgot-password">Lupa sandi?</a>
-</div>
-</div>
-<div class="div">
-<div class="container-wrapper">
-<div class="container-4">
-<input
-                  class="div-2"
-                  placeholder="••••••••"
-                  type="password"
-                  id="password"
-                  name="password"
-                  autocomplete="current-password"
-                  minlength="8"
-                  required
-                >
-</div>
-</div>
-<div class="icon-wrapper" aria-hidden="true">
-<img class="img" src="/img/Gembok.png" alt="" width="16" height="21">
-</div>
-<button
-              class="button"
-              type="button"
-              aria-label="Tampilkan kata sandi"
-              aria-controls="password"
-              aria-pressed="false"
-            >
-<span class="img-wrapper" aria-hidden="true">
-<img class="icon-2" src="/img/Eye.png" alt="" width="22" height="16">
-</span>
-</button>
-</div>
-</div>
-<button class="submit-button-button" type="submit" id="btn-masuk">
-<span class="text-3">Masuk</span>
-</button>
-<p id="login-error" style="display:none;color:#b91c1c;font-size:14px;margin-top:12px;" role="alert"></p>
-<div id="login-resend" style="display:none;margin-top:8px;">
-  <button type="button" id="btn-resend-verification" style="border:1px solid #0b7a3e;background:#fff;color:#0b7a3e;font-size:14px;font-weight:600;border-radius:10px;padding:10px 14px;cursor:pointer;">
-    Kirim ulang email verifikasi
-  </button>
-  <p id="login-resend-status" style="display:none;font-size:13px;margin:8px 0 0;" role="status"></p>
-</div>
-</form>
-<div class="divider" role="separator" aria-label="Pilihan lainnya">
-<div class="horizontal-divider-wrapper">
-<div class="horizontal-divider"></div>
-</div>
-<div class="background-wrapper">
-<div class="background">
-<span class="text-4">atau</span>
-</div>
-</div>
-</div>
-<footer class="register-link">
-<p class="belum-memiliki-akun">
-<span class="span">Belum memiliki akun? </span>
-<a class="text-wrapper-2" href="/daftar">Daftar sekarang</a>
-</p>
-<p class="belum-memiliki-akun" style="margin-top:10px;">
-<span class="span">Belum tahu cara pakai? </span>
-<a class="text-wrapper-2" href="/panduan">Baca panduan penggunaan</a>
-</p>
-</footer>
-</section>
+  <section class="login-card" aria-label="Form masuk NutriTumbuh">
+    <img
+      class="login-logo"
+      src="/img/NutrisiTumbuh-Logo.png"
+      alt="Logo NutriTumbuh"
+      width="449"
+      height="170"
+    >
+
+    <header class="login-header">
+      <h1 class="login-title" id="page-title">Selamat Datang</h1>
+      <p class="login-subtitle">Silakan masuk ke akun NutriTumbuh Anda.</p>
+    </header>
+
+    <form class="login-form" id="login-form" action="" method="post" novalidate>
+      <div class="role-field" role="group" aria-labelledby="login-role-label">
+        <span class="field-label" id="login-role-label">Masuk sebagai</span>
+        <div class="role-toggle">
+          <button
+            type="button"
+            class="role-login-option"
+            data-login-role="orang_tua"
+            aria-pressed="false"
+          >Orang Tua</button>
+          <button
+            type="button"
+            class="role-login-option"
+            data-login-role="kader"
+            aria-pressed="false"
+          >Kader</button>
+        </div>
+        <input type="hidden" id="login-role" name="role" value="">
+      </div>
+
+      <div class="form-field">
+        <label class="field-label" for="input-1">Email atau No. Telepon</label>
+        <div class="input-shell">
+          <span class="input-icon input-icon-email" aria-hidden="true">
+            <img src="/img/Email.png" alt="" width="20" height="16">
+          </span>
+          <input
+            class="field-control"
+            placeholder="contoh@email.com"
+            type="email"
+            id="input-1"
+            name="email"
+            autocomplete="username"
+            required
+          >
+        </div>
+      </div>
+
+      <div class="form-field">
+        <div class="field-row">
+          <label class="field-label" for="password">Kata Sandi</label>
+          <a class="forgot-link" href="/forgot-password">Lupa sandi?</a>
+        </div>
+        <div class="input-shell input-shell-password">
+          <span class="input-icon input-icon-password" aria-hidden="true">
+            <img src="/img/Gembok.png" alt="" width="16" height="21">
+          </span>
+          <input
+            class="field-control"
+            placeholder="••••••••"
+            type="password"
+            id="password"
+            name="password"
+            autocomplete="current-password"
+            minlength="8"
+            required
+          >
+          <button
+            class="password-toggle"
+            type="button"
+            aria-label="Tampilkan kata sandi"
+            aria-controls="password"
+            aria-pressed="false"
+          >
+            <img src="/img/Eye.png" alt="" width="22" height="16">
+          </button>
+        </div>
+      </div>
+
+      <button class="submit-button" type="submit" id="btn-masuk">Masuk</button>
+
+      <p id="login-error" class="form-message form-message-error" style="display:none;" role="alert"></p>
+
+      <div id="login-resend" class="resend-box" style="display:none;">
+        <button type="button" id="btn-resend-verification" class="resend-button">
+          Kirim ulang email verifikasi
+        </button>
+        <p id="login-resend-status" class="form-message" style="display:none;" role="status"></p>
+      </div>
+    </form>
+
+    <footer class="login-footer">
+      <p>Belum memiliki akun? <a href="/daftar">Daftar sekarang</a></p>
+      <p>Belum tahu cara pakai? <a href="/panduan">Baca panduan penggunaan</a></p>
+    </footer>
+  </section>
 </main>
 <script>
-const passwordInput = document.getElementById("password");
-    const passwordToggle = document.querySelector(".button");
+    const passwordInput = document.getElementById("password");
+    const passwordToggle = document.querySelector(".password-toggle");
 
     passwordToggle.addEventListener("click", () => {
       const isVisible = passwordInput.type === "text";
@@ -146,7 +125,6 @@ const passwordInput = document.getElementById("password");
       );
     });
 
-    // Login via API Sanctum (Tahap D).
     const loginForm = document.getElementById("login-form");
     const loginError = document.getElementById("login-error");
     const btnMasuk = document.getElementById("btn-masuk");
@@ -157,31 +135,31 @@ const passwordInput = document.getElementById("password");
     const loginRoleButtons = document.querySelectorAll(".role-login-option");
     let emailBelumVerifikasi = "";
 
+    function setLoginRole(role) {
+      loginRoleInput.value = role;
+      loginRoleButtons.forEach((option) => {
+        option.setAttribute(
+          "aria-pressed",
+          String(option.dataset.loginRole === role)
+        );
+      });
+    }
+
     loginRoleButtons.forEach((button) => {
       button.addEventListener("click", () => {
         const aktif = button.getAttribute("aria-pressed") === "true";
-        loginRoleButtons.forEach((other) => {
-          other.setAttribute("aria-pressed", "false");
-          other.style.borderColor = "#ccd6cb";
-          other.style.background = "#f6fbf3";
-        });
-        if (aktif) {
-          loginRoleInput.value = "";
-          return;
-        }
-        button.setAttribute("aria-pressed", "true");
-        button.style.borderColor = "#0b7a3e";
-        button.style.background = "#dcfce7";
-        loginRoleInput.value = button.dataset.loginRole;
+        setLoginRole(aktif ? "" : button.dataset.loginRole);
       });
     });
 
     btnResend.addEventListener("click", async () => {
       const email = (emailBelumVerifikasi || document.getElementById("input-1").value.trim());
 
+      resendStatus.classList.remove("form-message-error", "form-message-success");
+
       if (!email) {
         resendStatus.textContent = "Masukkan email terlebih dahulu.";
-        resendStatus.style.color = "#b91c1c";
+        resendStatus.classList.add("form-message-error");
         resendStatus.style.display = "block";
         return;
       }
@@ -195,7 +173,7 @@ const passwordInput = document.getElementById("password");
         await window.NutriApi.resendVerification(email);
         localStorage.setItem("regEmail", email);
         resendStatus.textContent = "Jika email terdaftar dan belum terverifikasi, tautan baru telah dikirim. Periksa kotak masuk dan folder spam.";
-        resendStatus.style.color = "#166534";
+        resendStatus.classList.add("form-message-success");
         resendStatus.style.display = "block";
       } catch (err) {
         if (err && err.error_code === "RATE_LIMIT_EXCEEDED") {
@@ -203,7 +181,7 @@ const passwordInput = document.getElementById("password");
         } else {
           resendStatus.textContent = (err && err.message) || "Gagal mengirim ulang email. Coba lagi.";
         }
-        resendStatus.style.color = "#b91c1c";
+        resendStatus.classList.add("form-message-error");
         resendStatus.style.display = "block";
       } finally {
         btnResend.innerHTML = original;
@@ -233,7 +211,6 @@ const passwordInput = document.getElementById("password");
       try {
         const data = await window.NutriApi.login(email, password, loginRoleInput.value || undefined);
 
-        // Simpan data onboarding yang tertunda (jika ada) dengan token yang baru.
         try {
           await window.NutriApi.flushPendingOnboarding(email);
         } catch (flushErr) {
@@ -259,6 +236,6 @@ const passwordInput = document.getElementById("password");
         btnMasuk.disabled = false;
       }
     });
-  </script>
+</script>
 </body>
 </html>
