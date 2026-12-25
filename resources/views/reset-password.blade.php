@@ -10,146 +10,136 @@
 </head>
 <body>
 <main class="login" aria-labelledby="page-title">
-<div class="rectangle" aria-hidden="true"></div>
-<section class="container" aria-label="Form reset kata sandi NutriTumbuh">
-<img
-        class="whatsapp-image"
-        src="/img/NutrisiTumbuh-Logo.png"
-        alt="Logo NutriTumbuh"
-        width="449"
-        height="170"
-      >
-<header class="desktop-welcome">
-<div class="div">
-<h1 class="text-wrapper" id="page-title">Reset Kata Sandi</h1>
-</div>
-<div class="div">
-<p class="p">Buat kata sandi baru untuk akun Anda.</p>
-</div>
-</header>
-<form class="form" id="reset-form" novalidate>
-<input type="hidden" id="token" name="token" value="{{ $token }}">
+  <section class="login-card" aria-label="Form reset kata sandi NutriTumbuh">
+    <img
+      class="login-logo"
+      src="/img/NutrisiTumbuh-Logo.png"
+      alt="Logo NutriTumbuh"
+      width="449"
+      height="170"
+    >
 
-<div class="email-field">
-<div class="div">
-<label class="label" for="email">Email</label>
-</div>
-<div class="div">
-<div class="input">
-<input
-                class="container-2"
-                placeholder="contoh@email.com"
-                type="email"
-                id="email"
-                name="email"
-                autocomplete="email"
-                value="{{ $email }}"
-                required
-              >
-</div>
-<div class="icon-wrapper" aria-hidden="true">
-<img class="icon" src="/img/Email.png" alt="" width="20" height="16">
-</div>
-</div>
-</div>
+    <header class="login-header">
+      <h1 class="login-title" id="page-title">Reset Kata Sandi</h1>
+      <p class="login-subtitle">Buat kata sandi baru untuk akun Anda.</p>
+    </header>
 
-<div class="email-field">
-<div class="div">
-<label class="label" for="password">Kata Sandi Baru</label>
-</div>
-<div class="div">
-<div class="input">
-<input
-                class="container-2"
-                placeholder="••••••••"
-                type="password"
-                id="password"
-                name="password"
-                autocomplete="new-password"
-                minlength="8"
-                pattern="(?=.*[A-Za-z])(?=.*\d).{8,}"
-                title="Minimal 8 karakter dengan kombinasi huruf dan angka"
-                required
-              >
-<button
-              class="button"
-              type="button"
-              data-target="password"
-              aria-label="Tampilkan kata sandi"
-              aria-controls="password"
-              aria-pressed="false"
-            >
-<span class="img-wrapper" aria-hidden="true">
-<img class="icon-2" src="/img/Eye.png" alt="" width="22" height="16">
-</span>
-</button>
-</div>
-</div>
-<p style="font-size:12px;color:#6b7280;margin:6px 0 0;">Minimal 8 karakter dengan kombinasi huruf dan angka.</p>
-</div>
+    <form class="login-form" id="reset-form" novalidate>
+      <input type="hidden" id="token" name="token" value="{{ $token }}">
 
-<div class="email-field">
-<div class="div">
-<label class="label" for="password_confirmation">Konfirmasi Kata Sandi Baru</label>
-</div>
-<div class="div">
-<div class="input">
-<input
-                class="container-2"
-                placeholder="••••••••"
-                type="password"
-                id="password_confirmation"
-                name="password_confirmation"
-                autocomplete="new-password"
-                minlength="8"
-                required
-              >
-<button
-              class="button"
-              type="button"
-              data-target="password_confirmation"
-              aria-label="Tampilkan kata sandi"
-              aria-controls="password_confirmation"
-              aria-pressed="false"
-            >
-<span class="img-wrapper" aria-hidden="true">
-<img class="icon-2" src="/img/Eye.png" alt="" width="22" height="16">
-</span>
-</button>
-</div>
-</div>
-</div>
+      <div class="form-field">
+        <label class="field-label" for="email">Email</label>
+        <div class="input-shell">
+          <span class="input-icon input-icon-email" aria-hidden="true">
+            <img src="/img/Email.png" alt="" width="20" height="16">
+          </span>
+          <input
+            class="field-control"
+            placeholder="contoh@email.com"
+            type="email"
+            id="email"
+            name="email"
+            autocomplete="email"
+            value="{{ $email }}"
+            required
+          >
+        </div>
+      </div>
 
-<button class="submit-button-button" type="submit" id="btn-simpan">
-<span class="text-3">Simpan Kata Sandi</span>
-</button>
-<p id="reset-message" style="display:none;font-size:14px;margin-top:12px;" role="status"></p>
-<p id="reset-login-link" style="display:none;font-size:14px;margin-top:8px;">
-<a class="text-wrapper-2" href="/login">Masuk ke akun</a>
-</p>
-</form>
-<footer class="register-link">
-<p class="belum-memiliki-akun">
-<span class="span"><a class="text-wrapper-2" href="/forgot-password">Minta tautan reset baru</a></span>
-</p>
-</footer>
-</section>
+      <div class="form-field">
+        <label class="field-label" for="password">Kata Sandi Baru</label>
+        <div class="input-shell input-shell-password">
+          <span class="input-icon input-icon-password" aria-hidden="true">
+            <img src="/img/Gembok.png" alt="" width="16" height="21">
+          </span>
+          <input
+            class="field-control"
+            placeholder="••••••••"
+            type="password"
+            id="password"
+            name="password"
+            autocomplete="new-password"
+            minlength="8"
+            pattern="(?=.*[A-Za-z])(?=.*\d).{8,}"
+            title="Minimal 8 karakter dengan kombinasi huruf dan angka"
+            required
+          >
+          <button
+            class="password-toggle"
+            type="button"
+            data-target="password"
+            aria-label="Tampilkan kata sandi"
+            aria-controls="password"
+            aria-pressed="false"
+          >
+            <img src="/img/Eye.png" alt="" width="22" height="16">
+          </button>
+        </div>
+        <p class="password-hint">Minimal 8 karakter dengan kombinasi huruf dan angka.</p>
+      </div>
+
+      <div class="form-field">
+        <label class="field-label" for="password_confirmation">Konfirmasi Kata Sandi Baru</label>
+        <div class="input-shell input-shell-password">
+          <span class="input-icon input-icon-password" aria-hidden="true">
+            <img src="/img/Gembok.png" alt="" width="16" height="21">
+          </span>
+          <input
+            class="field-control"
+            placeholder="••••••••"
+            type="password"
+            id="password_confirmation"
+            name="password_confirmation"
+            autocomplete="new-password"
+            minlength="8"
+            required
+          >
+          <button
+            class="password-toggle"
+            type="button"
+            data-target="password_confirmation"
+            aria-label="Tampilkan kata sandi"
+            aria-controls="password_confirmation"
+            aria-pressed="false"
+          >
+            <img src="/img/Eye.png" alt="" width="22" height="16">
+          </button>
+        </div>
+      </div>
+
+      <button class="submit-button" type="submit" id="btn-simpan">Simpan Kata Sandi</button>
+
+      <p class="form-message" id="reset-message" style="display:none;" role="status"></p>
+      <p class="form-link" id="reset-login-link" style="display:none;"><a href="/login">Masuk ke akun</a></p>
+    </form>
+
+    <footer class="login-footer">
+      <p><a href="/forgot-password">Minta tautan reset baru</a></p>
+    </footer>
+  </section>
 </main>
 <script>
-const resetForm = document.getElementById("reset-form");
+    const resetForm = document.getElementById("reset-form");
     const resetMessage = document.getElementById("reset-message");
     const resetLoginLink = document.getElementById("reset-login-link");
     const btnSimpan = document.getElementById("btn-simpan");
-    
+
+    const tampilPesan = (pesan, sukses) => {
+      resetMessage.textContent = pesan;
+      resetMessage.classList.remove("form-message-error", "form-message-success");
+      resetMessage.classList.add(sukses ? "form-message-success" : "form-message-error");
+      resetMessage.style.display = "block";
+    };
+
     document.querySelectorAll("button[data-target]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const input = document.getElementById(btn.dataset.target);
         const tampil = input.type === "password";
         input.type = tampil ? "text" : "password";
         btn.setAttribute("aria-pressed", String(tampil));
-        btn.setAttribute("aria-label", tampil ? "Sembunyikan kata sandi" : "Tampilkan kata sandi") 
-      })
-    })
+        btn.setAttribute("aria-label", tampil ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
+      });
+    });
 
     resetForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -162,23 +152,17 @@ const resetForm = document.getElementById("reset-form");
       const passwordConfirmation = document.getElementById("password_confirmation").value;
 
       if (!email || !password || !passwordConfirmation) {
-        resetMessage.textContent = "Email, kata sandi baru, dan konfirmasi wajib diisi.";
-        resetMessage.style.color = "#b91c1c";
-        resetMessage.style.display = "block";
+        tampilPesan("Email, kata sandi baru, dan konfirmasi wajib diisi.", false);
         return;
       }
 
       if (!/^(?=.*[A-Za-z])(?=.*\d).{8,}$/.test(password)) {
-        resetMessage.textContent = "Kata sandi minimal 8 karakter dengan kombinasi huruf dan angka.";
-        resetMessage.style.color = "#b91c1c";
-        resetMessage.style.display = "block";
+        tampilPesan("Kata sandi minimal 8 karakter dengan kombinasi huruf dan angka.", false);
         return;
       }
 
       if (password !== passwordConfirmation) {
-        resetMessage.textContent = "Konfirmasi kata sandi tidak cocok.";
-        resetMessage.style.color = "#b91c1c";
-        resetMessage.style.display = "block";
+        tampilPesan("Konfirmasi kata sandi tidak cocok.", false);
         return;
       }
 
@@ -193,9 +177,7 @@ const resetForm = document.getElementById("reset-form");
           password,
           password_confirmation: passwordConfirmation,
         });
-        resetMessage.textContent = "Kata sandi berhasil diperbarui. Silakan masuk kembali.";
-        resetMessage.style.color = "#166534";
-        resetMessage.style.display = "block";
+        tampilPesan("Kata sandi berhasil diperbarui. Silakan masuk kembali.", true);
         resetLoginLink.style.display = "block";
         resetForm.querySelectorAll("input").forEach((input) => {
           if (input.type !== "hidden") input.disabled = true;
@@ -203,21 +185,22 @@ const resetForm = document.getElementById("reset-form");
         btnSimpan.style.display = "none";
       } catch (err) {
         if (err && err.error_code === "INVALID_RESET_TOKEN") {
-          resetMessage.textContent = "Tautan reset tidak valid atau sudah kedaluwarsa. Minta tautan baru.";
+          tampilPesan("Tautan reset tidak valid atau sudah kedaluwarsa. Minta tautan baru.", false);
         } else if (err && err.error_code === "VALIDATION_ERROR") {
-          resetMessage.textContent = (err.errors && err.errors.password && err.errors.password[0])
-            || "Periksa kembali data yang Anda masukkan.";
+          tampilPesan(
+            (err.errors && err.errors.password && err.errors.password[0])
+              || "Periksa kembali data yang Anda masukkan.",
+            false
+          );
         } else if (err && err.error_code === "RATE_LIMIT_EXCEEDED") {
-          resetMessage.textContent = "Terlalu banyak permintaan. Coba lagi beberapa saat lagi.";
+          tampilPesan("Terlalu banyak permintaan. Coba lagi beberapa saat lagi.", false);
         } else {
-          resetMessage.textContent = (err && err.message) || "Gagal memperbarui kata sandi. Coba lagi.";
+          tampilPesan((err && err.message) || "Gagal memperbarui kata sandi. Coba lagi.", false);
         }
-        resetMessage.style.color = "#b91c1c";
-        resetMessage.style.display = "block";
         btnSimpan.innerHTML = original;
         btnSimpan.disabled = false;
       }
     });
-  </script>
+</script>
 </body>
 </html>

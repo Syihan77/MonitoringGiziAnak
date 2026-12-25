@@ -10,61 +10,60 @@
 </head>
 <body>
 <main class="login" aria-labelledby="page-title">
-<div class="rectangle" aria-hidden="true"></div>
-<section class="container" aria-label="Form lupa kata sandi NutriTumbuh">
-<img
-        class="whatsapp-image"
-        src="/img/NutrisiTumbuh-Logo.png"
-        alt="Logo NutriTumbuh"
-        width="449"
-        height="170"
-      >
-<header class="desktop-welcome">
-<div class="div">
-<h1 class="text-wrapper" id="page-title">Lupa Kata Sandi</h1>
-</div>
-<div class="div">
-<p class="p">Masukkan email akun Anda. Kami akan mengirim tautan reset jika email terdaftar.</p>
-</div>
-</header>
-<form class="form" id="forgot-form" novalidate>
-<div class="email-field">
-<div class="div">
-<label class="label" for="email">Email</label>
-</div>
-<div class="div">
-<div class="input">
-<input
-                class="container-2"
-                placeholder="contoh@email.com"
-                type="email"
-                id="email"
-                name="email"
-                autocomplete="email"
-                required
-              >
-</div>
-<div class="icon-wrapper" aria-hidden="true">
-<img class="icon" src="/img/Email.png" alt="" width="20" height="16">
-</div>
-</div>
-</div>
-<button class="submit-button-button" type="submit" id="btn-kirim">
-<span class="text-3">Kirim Tautan Reset</span>
-</button>
-<p id="forgot-message" style="display:none;font-size:14px;margin-top:12px;" role="status"></p>
-</form>
-<footer class="register-link">
-<p class="belum-memiliki-akun">
-<span class="span"><a class="text-wrapper-2" href="/login">Kembali ke halaman masuk</a></span>
-</p>
-</footer>
-</section>
+  <section class="login-card" aria-label="Form lupa kata sandi NutriTumbuh">
+    <img
+      class="login-logo"
+      src="/img/NutrisiTumbuh-Logo.png"
+      alt="Logo NutriTumbuh"
+      width="449"
+      height="170"
+    >
+
+    <header class="login-header">
+      <h1 class="login-title" id="page-title">Lupa Kata Sandi</h1>
+      <p class="login-subtitle">Masukkan email akun Anda. Kami akan mengirim tautan reset jika email terdaftar.</p>
+    </header>
+
+    <form class="login-form" id="forgot-form" novalidate>
+      <div class="form-field">
+        <label class="field-label" for="email">Email</label>
+        <div class="input-shell">
+          <span class="input-icon input-icon-email" aria-hidden="true">
+            <img src="/img/Email.png" alt="" width="20" height="16">
+          </span>
+          <input
+            class="field-control"
+            placeholder="contoh@email.com"
+            type="email"
+            id="email"
+            name="email"
+            autocomplete="email"
+            required
+          >
+        </div>
+      </div>
+
+      <button class="submit-button" type="submit" id="btn-kirim">Kirim Tautan Reset</button>
+
+      <p class="form-message" id="forgot-message" style="display:none;" role="status"></p>
+    </form>
+
+    <footer class="login-footer">
+      <p><a href="/login">Kembali ke halaman masuk</a></p>
+    </footer>
+  </section>
 </main>
 <script>
-const forgotForm = document.getElementById("forgot-form");
+    const forgotForm = document.getElementById("forgot-form");
     const forgotMessage = document.getElementById("forgot-message");
     const btnKirim = document.getElementById("btn-kirim");
+
+    const tampilPesan = (pesan, sukses) => {
+      forgotMessage.textContent = pesan;
+      forgotMessage.classList.remove("form-message-error", "form-message-success");
+      forgotMessage.classList.add(sukses ? "form-message-success" : "form-message-error");
+      forgotMessage.style.display = "block";
+    };
 
     forgotForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -73,9 +72,7 @@ const forgotForm = document.getElementById("forgot-form");
       const email = document.getElementById("email").value.trim();
 
       if (!email) {
-        forgotMessage.textContent = "Email wajib diisi.";
-        forgotMessage.style.color = "#b91c1c";
-        forgotMessage.style.display = "block";
+        tampilPesan("Email wajib diisi.", false);
         return;
       }
 
@@ -85,25 +82,21 @@ const forgotForm = document.getElementById("forgot-form");
 
       try {
         await window.NutriApi.forgotPassword(email);
-        forgotMessage.textContent = "Jika email terdaftar, tautan reset kata sandi telah dikirim. Periksa kotak masuk dan folder spam.";
-        forgotMessage.style.color = "#166534";
-        forgotMessage.style.display = "block";
+        tampilPesan("Jika email terdaftar, tautan reset kata sandi telah dikirim. Periksa kotak masuk dan folder spam.", true);
         forgotForm.reset();
       } catch (err) {
         if (err && err.error_code === "RATE_LIMIT_EXCEEDED") {
-          forgotMessage.textContent = "Terlalu banyak permintaan. Coba lagi beberapa saat lagi.";
+          tampilPesan("Terlalu banyak permintaan. Coba lagi beberapa saat lagi.", false);
         } else if (err && err.error_code === "VALIDATION_ERROR") {
-          forgotMessage.textContent = "Format email tidak valid.";
+          tampilPesan("Format email tidak valid.", false);
         } else {
-          forgotMessage.textContent = (err && err.message) || "Gagal mengirim tautan reset. Coba lagi.";
+          tampilPesan((err && err.message) || "Gagal mengirim tautan reset. Coba lagi.", false);
         }
-        forgotMessage.style.color = "#b91c1c";
-        forgotMessage.style.display = "block";
       } finally {
         btnKirim.innerHTML = original;
         btnKirim.disabled = false;
       }
     });
-  </script>
+</script>
 </body>
 </html>

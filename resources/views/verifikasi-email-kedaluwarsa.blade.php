@@ -7,61 +7,57 @@
 <title>Tautan Verifikasi Kedaluwarsa | NutriTumbuh</title>
     @vite(['resources/css/globals.css', 'resources/css/styleguide.css', 'resources/css/login.css'])
     @vite(['resources/js/api.js'])
-    <style>
-      .verif-main .container { top: calc(50.00% - 340px); }
-      .verif-warning-box { width: 100%; padding: 14px 16px; border: 1px solid #fecaca; background: #fef2f2; border-radius: 12px; color: #991b1b; font-size: 14px; line-height: 1.5; }
-      .verif-note { font-size: 13px; color: #4b5563; line-height: 1.6; margin: 0; }
-      .verif-status { display: none; font-size: 14px; line-height: 1.5; margin: 0; }
-      .verif-email-row { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-      .verif-email-row input { width: 100%; padding: 12px 14px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 14px; }
-      .verif-footer { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: 14px; }
-      .verif-footer a { color: #0b7a3e; font-weight: 600; }
-    </style>
 </head>
 <body>
-<main class="login verif-main" aria-labelledby="page-title">
-<div class="rectangle" aria-hidden="true"></div>
-<section class="container" aria-label="Tautan verifikasi kedaluwarsa atau tidak valid">
-<img
-        class="whatsapp-image"
-        src="/img/NutrisiTumbuh-Logo.png"
-        alt="Logo NutriTumbuh"
-        width="449"
-        height="170"
-      >
-<header class="desktop-welcome">
-<div class="div">
-<h1 class="text-wrapper" id="page-title">Tautan Tidak Valid</h1>
-</div>
-<div class="div">
-<p class="p">Tautan verifikasi sudah kedaluwarsa atau tidak valid.</p>
-</div>
-</header>
+<main class="login" aria-labelledby="page-title">
+  <section class="login-card" aria-label="Tautan verifikasi kedaluwarsa atau tidak valid">
+    <img
+      class="login-logo"
+      src="/img/NutrisiTumbuh-Logo.png"
+      alt="Logo NutriTumbuh"
+      width="449"
+      height="170"
+    >
 
-<div class="verif-warning-box">
-  Jangan khawatir. Anda dapat meminta tautan verifikasi baru menggunakan email yang Anda daftarkan.
-</div>
+    <header class="login-header">
+      <h1 class="login-title" id="page-title">Tautan Tidak Valid</h1>
+      <p class="login-subtitle">Tautan verifikasi sudah kedaluwarsa atau tidak valid.</p>
+    </header>
 
-<div class="verif-email-row">
-  <label class="label" for="verif-email">Email terdaftar</label>
-  <input id="verif-email" type="email" placeholder="contoh@email.com" autocomplete="email">
-</div>
+    <div class="verif-body">
+      <div class="verif-box verif-box-warning">
+        Jangan khawatir. Anda dapat meminta tautan verifikasi baru menggunakan email yang Anda daftarkan.
+      </div>
 
-<button class="submit-button-button" type="button" id="btn-resend">
-  <span class="text-3">Kirim Tautan Verifikasi Baru</span>
-</button>
+      <div class="verif-email-row">
+        <label class="field-label" for="verif-email">Email terdaftar</label>
+        <div class="input-shell">
+          <input
+            class="field-control verif-email-control"
+            id="verif-email"
+            type="email"
+            placeholder="contoh@email.com"
+            autocomplete="email"
+          >
+        </div>
+      </div>
 
-<p class="verif-status" id="verif-status" role="status"></p>
+      <button class="submit-button" type="button" id="btn-resend">
+        Kirim Tautan Verifikasi Baru
+      </button>
 
-<p class="verif-note">
-  Demi keamanan, kami tidak memberi tahu apakah suatu email terdaftar. Periksa kotak masuk dan folder spam setelah meminta tautan baru.
-</p>
+      <p class="form-message" id="verif-status" style="display:none;" role="status"></p>
 
-<footer class="verif-footer">
-  <a href="/login">Kembali ke halaman masuk</a>
-  <a href="/">Kembali ke halaman utama</a>
-</footer>
-</section>
+      <p class="verif-note">
+        Demi keamanan, kami tidak memberi tahu apakah suatu email terdaftar. Periksa kotak masuk dan folder spam setelah meminta tautan baru.
+      </p>
+    </div>
+
+    <footer class="login-footer">
+      <a href="/login">Kembali ke halaman masuk</a>
+      <a href="/">Kembali ke halaman utama</a>
+    </footer>
+  </section>
 </main>
 <script>
   document.addEventListener('DOMContentLoaded', () => {
@@ -72,9 +68,10 @@
     const emailTersimpan = (localStorage.getItem('regEmail') || '').trim();
     if (emailTersimpan) emailInput.value = emailTersimpan;
 
-    const tampilStatus = (pesan, warna) => {
+    const tampilStatus = (pesan, sukses) => {
       status.textContent = pesan;
-      status.style.color = warna;
+      status.classList.remove('form-message-error', 'form-message-success');
+      status.classList.add(sukses ? 'form-message-success' : 'form-message-error');
       status.style.display = 'block';
     };
 
@@ -82,7 +79,7 @@
       const email = (emailInput.value || '').trim();
 
       if (!email) {
-        tampilStatus('Masukkan alamat email terlebih dahulu.', '#b91c1c');
+        tampilStatus('Masukkan alamat email terlebih dahulu.', false);
         emailInput.focus();
         return;
       }
@@ -97,15 +94,15 @@
         localStorage.setItem('regEmail', email);
         tampilStatus(
           'Jika email terdaftar dan belum terverifikasi, tautan baru telah dikirim. Periksa kotak masuk dan folder spam.',
-          '#166534'
+          true
         );
       } catch (err) {
         if (err && err.error_code === 'RATE_LIMIT_EXCEEDED') {
-          tampilStatus('Terlalu banyak permintaan. Coba lagi beberapa saat lagi.', '#b91c1c');
+          tampilStatus('Terlalu banyak permintaan. Coba lagi beberapa saat lagi.', false);
         } else if (err && err.error_code === 'VALIDATION_ERROR') {
-          tampilStatus('Format email tidak valid.', '#b91c1c');
+          tampilStatus('Format email tidak valid.', false);
         } else {
-          tampilStatus((err && err.message) || 'Gagal mengirim tautan baru. Coba lagi.', '#b91c1c');
+          tampilStatus((err && err.message) || 'Gagal mengirim tautan baru. Coba lagi.', false);
         }
       } finally {
         btnResend.innerHTML = original;
